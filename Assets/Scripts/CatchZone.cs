@@ -163,7 +163,7 @@ public class CatchZone : MonoBehaviour
         }
 
         // Poison gems look like gems but cost a life (disabled in Rush Mode).
-        if (fo.isPoisonGem && GameState.Mode != GameState.GameMode.Rush)
+        if (fo.isPoisonGem && !GameState.UsesRushGameplay)
         {
             if (isInvincible || isShieldGrace)
             {
@@ -290,7 +290,7 @@ public class CatchZone : MonoBehaviour
         RoundManager rm = RoundManager.Instance;
 
         // Bombs hurt — short-circuit everything else (disabled in Rush Mode).
-        if (variant == SpecialGemType.Bomb && GameState.Mode != GameState.GameMode.Rush)
+        if (variant == SpecialGemType.Bomb && !GameState.UsesRushGameplay)
         {
             ApplyBombHit(catchPosition);
             return;
@@ -310,7 +310,7 @@ public class CatchZone : MonoBehaviour
         }
 
         // Count before scoring so the threshold catch earns the new multiplier.
-        bool isRush = GameState.Mode == GameState.GameMode.Rush;
+        bool isRush = GameState.UsesRushGameplay;
         ComboManager.RegisterCatch();
         float comboMultiplier = ComboManager.CurrentMultiplier;
         int comboAfterCatch = isRush ? 0 : ComboManager.CurrentCombo;

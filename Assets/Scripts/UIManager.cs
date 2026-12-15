@@ -1774,7 +1774,7 @@ public partial class UIManager : MonoBehaviour
 
     BuildImageMenuButton(stackGo.transform, "PlayButton", "Play", "UI/PlayButton",
         new Color(0.20f, 0.60f, 0.35f), OnPlayClicked);
-    BuildStackedMenuButton(stackGo.transform, "EndlessButton", "Endless", new Color(0.35f, 0.25f, 0.65f), OnEndlessClicked);
+    BuildImageMenuButton(stackGo.transform, "EndlessButton", "Endless", "UI/EndlessButton", new Color(0.85f, 0.15f, 0.25f), OnEndlessClicked);
     BuildImageMenuButton(stackGo.transform, "LevelsButton", "Levels", "UI/LevelsButton",
         new Color(0.15f, 0.45f, 0.65f), OnLevelsClicked);
     BuildImageMenuButton(stackGo.transform, "ShopButton", "Shop", "UI/ShopButton",
