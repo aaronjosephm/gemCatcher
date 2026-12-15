@@ -158,7 +158,7 @@ public class CatcherManager : MonoBehaviour
         PlaceCatcherInSlot(numberOfSlots / 2, playFeedback: false);
 
         // In Rush Mode, snap to center column.
-        if (GameState.Mode == GameState.GameMode.Rush)
+        if (GameState.UsesRushGameplay)
         {
             rushCurrentColumn = RushColumns.Count / 2;
             float centerX = RushColumns.GetColumnX(RushColumns.Count / 2);
@@ -166,7 +166,7 @@ public class CatcherManager : MonoBehaviour
             rushSpawnDirector = FindObjectOfType<SpawnDirector>();
         }
 
-        if (GameState.Mode == GameState.GameMode.Rush && catcherInstance != null)
+        if (GameState.UsesRushGameplay && catcherInstance != null)
             catcherInstance.AddComponent<ComboLightning>();
 
         // Subscribe to score change events
@@ -236,7 +236,7 @@ public class CatcherManager : MonoBehaviour
         if (Time.timeScale <= 0f || (!GameState.IsPlaying && !GameState.IsTutorial)) return;
         // In continuous mode the catcher is always movable.
         bool canMove = isPlacementPhase
-                       || GameState.Mode == GameState.GameMode.Rush;
+                       || GameState.UsesRushGameplay;
         if (!canMove)
         {
             isDraggingCatcher = false;
@@ -246,7 +246,7 @@ public class CatcherManager : MonoBehaviour
         if (Camera.main == null) return;
 
         // Rush Mode: tap-to-move instead of drag.
-        if (GameState.Mode == GameState.GameMode.Rush)
+        if (GameState.UsesRushGameplay)
         {
             HandleRushTapInput();
             return;
@@ -692,7 +692,7 @@ public class CatcherManager : MonoBehaviour
         if (type == PowerUpType.WiderCatcher)
         {
             // Wider catcher is disabled in Rush Mode (column grid system).
-            if (GameState.Mode == GameState.GameMode.Rush) return;
+            if (GameState.UsesRushGameplay) return;
             widerCatcherTargetFactor = PowerUpManager.WiderCatcherWidthFactor;
         }
     }
@@ -771,7 +771,7 @@ public class CatcherManager : MonoBehaviour
         // tighter smallCatcherScaleFactor for the rest of the round (Score
         // is monotonic non-decreasing now that misses don't subtract points).
         // Rush Mode: catcher at normal size.
-        if (GameState.Mode == GameState.GameMode.Rush)
+        if (GameState.UsesRushGameplay)
         {
             smallCatcherTargetFactor = baseCatcherScaleFactor;
             return;
