@@ -49,6 +49,12 @@ public partial class UIManager
         bool ready = AdsManager.Instance && AdsManager.Instance.IsRewardedAdReady;
         bool visible = CanOfferEarnings() && (ready || earningsPending || earningsPaid || earningsFailed);
         earningsButton.gameObject.SetActive(visible);
+        if (missionResults && missionResults.gameObject.activeSelf)
+        {
+            // The summary sits above the highest visible results action.
+            missionResults.rectTransform.anchoredPosition = visible ? Vector2.zero : Vector2.down * 203f;
+            FitResultRows(visible);
+        }
         if (!visible) return;
 
         // Leave the base score and its record alone. Only wallet earnings double.
@@ -59,10 +65,13 @@ public partial class UIManager
             : earningsFailed && !ready ? "No bonus. Your points are safe."
             : earningsFailed ? $"Retry ad for +{scoreCreditedThisRun:N0} points"
             : $"Watch ad for +{scoreCreditedThisRun:N0} points";
+    }
 
-        // Keep long catch lists clear of the extra action, even on short screens.
+    void FitResultRows(bool offerVisible)
+    {
+        // Keep long catch lists clear of the mission summary and optional action.
         float height = ((RectTransform)autoGemIconsContainer.parent).rect.height;
-        float available = height * .85f - 250f - 570f;
+        float available = height * .85f - 250f - (offerVisible ? 660f : 450f);
         autoGemIconsContainer.localScale = Vector3.one * Mathf.Clamp(
             available / (108f * Mathf.Max(1,spawnedIconRows.Count)), .1f, 1f);
     }

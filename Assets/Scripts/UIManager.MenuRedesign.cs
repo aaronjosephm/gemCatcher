@@ -159,18 +159,21 @@ public partial class UIManager
         menuCompleted = MenuLabel(card,"",29,.30f,.65f,.62f,.16f,true);
         MenuTile(parent,"PlayButton","PLAY",pageGreen,pageArrow,
             OnPlayClicked,.14f,.54f,.72f,.126f);
-        MenuTile(parent,"EndlessButton","ENDLESS",pageRed,skin.Slice(false,68,246,60,49),
+        var infinity = skin.Slice(false,68,246,60,49);
+        MenuTile(parent,"EndlessButton","ENDLESS",pageRed,infinity,
             OnEndlessClicked,.03f,.677f,.46f,.119f);
         MenuTile(parent,"DailyButton","DAILY\nCHALLENGE",pagePurple,skin.Slice(false,132,242,56,57),
             OnDailyChallengeClicked,.51f,.677f,.46f,.119f);
-        float step = IAPManager.RemoveAdsPurchaseEnabled ? .24f : .32f;
+        float step = .96f / (IAPManager.RemoveAdsPurchaseEnabled ? 5 : 4);
         Button Dock(int index,string name,string label,Sprite icon,UnityAction action) =>
             MenuTile(parent,name,label,nav,icon,action,.02f+step*(index+.05f),.849f,step*.9f,.117f,true);
         Dock(0,"LevelsButton","Levels",skin.Slice(false,5,313,62,54),OnLevelsClicked);
-        Dock(1,"ShopButton","Shop",skin.Slice(false,68,310,60,60),OnShopClicked);
+        var chest = skin.Slice(false,68,310,60,60);
+        Dock(1,"ShopButton","Shop",chest,OnShopClicked);
         Dock(2,"UpgradesButton","Upgrades",star,() => OpenUpgradePanel(true));
+        BuildMissionDock(Dock(3,"MissionsButton","Missions",skin.Slice(false,132,242,56,57),OpenMissions),chest,infinity);
         if(IAPManager.RemoveAdsPurchaseEnabled)
-            removeAdsMenuButton = Dock(3,"RemoveAdsButton","Remove Ads",skin.Slice(false,130,313,59,56),OnRemoveAdsClicked);
+            removeAdsMenuButton = Dock(4,"RemoveAdsButton","Remove Ads",skin.Slice(false,130,313,59,56),OnRemoveAdsClicked);
     }
 
     void RefreshMenuProgress()

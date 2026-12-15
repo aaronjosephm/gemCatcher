@@ -71,6 +71,7 @@ public partial class UIManager
         GameState.IsPlaying = false;
         ComboLightning.Instance?.Cancel();
         SoundManager.StopAll();
+        FinishMissionRun();
         CreditGameOverProgress(GemCatcher.Score);
         AdsManager.Instance?.NotifyLevelCompleted();
         if (nextLevel.HasValue) LevelManager.UnlockLevel(nextLevel.Value);

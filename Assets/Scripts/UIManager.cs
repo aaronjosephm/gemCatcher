@@ -324,6 +324,7 @@ public partial class UIManager : MonoBehaviour
     GemCatcher.OnScoreChanged += UpdateScore;
     GemCatcher.OnLivesChanged += UpdateLives;
     GemCatcher.OnGameOver += HandleGameOverEvent;
+    GemCatcher.OnGameOverFinalized += FinishMissionRun;
     GemCatcher.OnGameWon += HandleGameWonEvent;
     GemCatcher.OnGemCaught += HandleGemCaught;
     GemCatcher.OnGemMissed += HandleGemMissed;
@@ -454,6 +455,7 @@ public partial class UIManager : MonoBehaviour
     TickScoreCountUp();
     TickMenuFades();
     TickDailyCooldown();
+    TickMissions();
     RefreshPowerUpHud();
     TickComboDisplay();
     TickLevelProgress();
@@ -495,6 +497,7 @@ public partial class UIManager : MonoBehaviour
   void UpdateScore(int newScore)
   {
     // Tween toward the new score instead of snapping — Update() drives the display.
+    TrackMissionScore(newScore);
     targetScore = newScore;
 
     // Check for new high score immediately (the tween is just visual flavour).
@@ -642,6 +645,7 @@ public partial class UIManager : MonoBehaviour
   // Green "+20" pop-up at the catch location.
   void HandleGemCaught(int amount, Vector3 worldPosition)
   {
+    TrackMissionCatch();
     SpawnFloatingScore(amount, worldPosition);
   }
 
@@ -1329,7 +1333,10 @@ public partial class UIManager : MonoBehaviour
     titleRect.sizeDelta = new Vector2(900f, 130f);
     TextMeshProUGUI title = titleGo.AddComponent<TextMeshProUGUI>();
     title.text = "Game Over";
-    title.fontSize = 110f;
+    title.enableAutoSizing = true;
+    title.fontSizeMin = 48f;
+    title.fontSizeMax = 100f;
+    title.textWrappingMode = TextWrappingModes.NoWrap;
     title.fontStyle = FontStyles.Bold;
     title.alignment = TextAlignmentOptions.Center;
     title.color = Color.white;
@@ -1439,6 +1446,9 @@ public partial class UIManager : MonoBehaviour
     menu.transform.Find("Icon").localRotation = Quaternion.Euler(0, 0, 180);
 
     BuildEarningsOffer(actions);
+    missionResults = MenuLabel(actions,"",34,-.1f,-.91f,1.2f,.21f);
+    missionResults.color = PageGold;
+    missionResults.gameObject.SetActive(false);
     gameOverPanel = panel;
     gameOverPanel.SetActive(false);
   }
@@ -2150,6 +2160,9 @@ public partial class UIManager : MonoBehaviour
       bestScoreMenuTmp.text = "High Score  " + highScore;
       bestScoreMenuGo.SetActive(ShowMainMenuHighScore && highScore > 0);
     }
+    FadePanel(missionPanel,false);
+    EnsureMissionDay();
+    RefreshMissionBoard();
     RefreshMenuProgress();
     RefreshRemoveAdsButton();
     FadePanel(mainMenuPanel, true, 0.25f);
@@ -2178,6 +2191,7 @@ public partial class UIManager : MonoBehaviour
     rewardedContinueInProgress = false;
     scoreCreditedThisRun = 0;
     ResetEarningsOffer();
+    BeginMissionRun();
     highScoreAtRoundStart = highScore;
 
     if (AdsManager.Instance != null)
@@ -3894,6 +3908,7 @@ public partial class UIManager : MonoBehaviour
 
   void OnApplicationPause(bool isPaused)
   {
+    if (isPaused && missionRunActive) PlayerPrefs.Save();
     TrackRewardedAdFocus(!isPaused);
   }
 
@@ -4940,6 +4955,7 @@ public partial class UIManager : MonoBehaviour
     GemCatcher.OnScoreChanged -= UpdateScore;
     GemCatcher.OnLivesChanged -= UpdateLives;
     GemCatcher.OnGameOver -= HandleGameOverEvent;
+    GemCatcher.OnGameOverFinalized -= FinishMissionRun;
     GemCatcher.OnGameWon -= HandleGameWonEvent;
     GemCatcher.OnGemCaught -= HandleGemCaught;
     GemCatcher.OnGemMissed -= HandleGemMissed;
