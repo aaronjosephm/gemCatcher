@@ -154,8 +154,8 @@ public class PowerUpManager : MonoBehaviour
         break;
       case PowerUpType.Shield:
         shieldCharges = 1;
-        shieldTimer = ShieldDuration;
-        OnActivated?.Invoke(type, ShieldDuration);
+        shieldTimer = AbilityUpgrades.EffectiveDuration("shield", ShieldDuration);
+        OnActivated?.Invoke(type, shieldTimer);
         break;
       case PowerUpType.ExtraLife:
         // Instant-effect: route through AddLives so the cap, the
@@ -172,18 +172,18 @@ public class PowerUpManager : MonoBehaviour
         break;
       case PowerUpType.Magnet:
         magnetActive = true;
-        magnetTimer = MagnetDuration;
-        OnActivated?.Invoke(type, MagnetDuration);
+        magnetTimer = AbilityUpgrades.EffectiveDuration("magnet", MagnetDuration);
+        OnActivated?.Invoke(type, magnetTimer);
         break;
       case PowerUpType.Swap:
         swapActive = true;
-        swapTimer = SwapDuration * (LevelManager.SelectedLevel == LevelManager.LevelId.BlackHole ? 2f : 1f);
+        swapTimer = AbilityUpgrades.EffectiveDuration("swap", SwapDuration) * (LevelManager.SelectedLevel == LevelManager.LevelId.BlackHole ? 2f : 1f);
         OnActivated?.Invoke(type, swapTimer);
         break;
       case PowerUpType.Invincibility:
         invincibilityActive = true;
-        invincibilityTimer = InvincibilityDuration;
-        OnActivated?.Invoke(type, InvincibilityDuration);
+        invincibilityTimer = AbilityUpgrades.EffectiveDuration("invincibility", InvincibilityDuration);
+        OnActivated?.Invoke(type, invincibilityTimer);
         break;
     }
   }
