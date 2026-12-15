@@ -58,13 +58,13 @@ public partial class UIManager
     }
 
     Button MenuTile(Transform parent,string name,string label,Sprite frame,Sprite icon,UnityAction action,
-        float x,float y,float w,float h,bool stacked=false)
+        float x,float y,float w,float h,bool stacked=false,bool wide=false)
     {
         var face = Art(parent,name,frame,x,y,w,h);
         face.raycastTarget = true;
         var b = face.gameObject.AddComponent<Button>();
         b.targetGraphic = face;
-        b.onClick.AddListener(action);
+        if (action != null) b.onClick.AddListener(action);
         Animate(face,Effect.Button,0);
         if (stacked)
         {
@@ -76,12 +76,12 @@ public partial class UIManager
         else
         {
             bool play = name == "PlayButton";
-            Art(face.transform,"Icon",icon,play ? .21f : .09f,.18f,play ? .18f : .25f,.61f);
-            MenuLabel(face.transform,label,play ? 104 : 58,play ? .39f : .34f,.13f,play ? .4f : .56f,.68f);
+            Art(face.transform,"Icon",icon,wide ? .13f : play ? .21f : .09f,.18f,wide ? .16f : play ? .18f : .25f,.61f);
+            MenuLabel(face.transform,label,play ? 104 : 58,wide ? .3f : play ? .39f : .34f,.13f,wide ? .55f : play ? .4f : .56f,.68f);
             var shine = Art(face.transform,"Reflection",softLight,.37f,.045f,.26f,.16f);
             shine.preserveAspect = false;
             shine.rectTransform.localRotation = Quaternion.Euler(0,0,-4);
-            Animate(shine,Effect.Shine,x*5);
+            Animate(shine,Effect.Shine,x*5+y);
         }
         return b;
     }

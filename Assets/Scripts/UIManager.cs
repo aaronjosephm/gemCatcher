@@ -1426,18 +1426,17 @@ public partial class UIManager : MonoBehaviour
     vlg.childForceExpandWidth = false;
     vlg.childForceExpandHeight = false;
 
-    // "Try Again" + "Main Menu" stacked at the bottom of the panel. Try Again is
-    // primary (blue), Main Menu is secondary (gray).
-    Button retryBtn = BuildPanelButton(
-        contentParent, "RetryButton", "Try Again",
-        new Color(0.20f, 0.55f, 0.85f), new Vector2(0f, 195f), new Vector2(480f, 130f),
-        null);
-    restartButton = retryBtn;
-
-    BuildPanelButton(
-        contentParent, "MainMenuButton", "Main Menu",
-        new Color(0.35f, 0.35f, 0.40f), new Vector2(0f, 45f), new Vector2(480f, 130f),
-        ReturnToMainMenu);
+    // Keep the results actions inside the safe area and leave room for gem rows.
+    var actions = MenuRegion(contentParent, "ResultsActions", .5f, 1, 0, 0);
+    actions.pivot = new Vector2(.5f, 0);
+    actions.sizeDelta = new Vector2(640, 312);
+    actions.anchoredPosition = new Vector2(0, 42);
+    // Start wires RestartGame for both generated and inspector-assigned buttons.
+    restartButton = MenuTile(actions, "RetryButton", "TRY AGAIN", pageGreen, pageArrow,
+        null, 0, 0, 1, .47f, wide: true);
+    var menu = MenuTile(actions, "MainMenuButton", "MAIN MENU", pagePurple, pageArrow,
+        ReturnToMainMenu, 0, .53f, 1, .47f, wide: true);
+    menu.transform.Find("Icon").localRotation = Quaternion.Euler(0, 0, 180);
 
     gameOverPanel = panel;
     gameOverPanel.SetActive(false);
