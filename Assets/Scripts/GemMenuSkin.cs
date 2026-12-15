@@ -35,6 +35,18 @@ public sealed class GemMenuSkin : MonoBehaviour
         return items[index] = sprite;
     }
 
+    public Sprite Chest(int tier)
+    {
+        bool closed = tier < 0;
+        var texture = Resources.Load<Texture2D>(closed ? "UI/MenuKit/Mystery" : "UI/MenuKit/Chests");
+        float width = texture.width * (closed ? 1f : .5f);
+        float height = texture.height * (closed ? 1f : .5f);
+        var rect = new Rect(closed ? 0 : tier%2 * width, closed ? 0 : (1-tier/2)*height, width, height);
+        var sprite = Sprite.Create(texture,rect,Vector2.one*.5f,100,0,SpriteMeshType.FullRect);
+        sprites.Add(sprite);
+        return sprite;
+    }
+
     Texture2D lightTexture;
     public Sprite CreateLight()
     {

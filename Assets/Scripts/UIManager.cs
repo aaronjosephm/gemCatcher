@@ -457,6 +457,7 @@ public partial class UIManager : MonoBehaviour
     TickDailyCooldown();
     TickMissions();
     TickLoginRewards();
+    TickChests();
     RefreshPowerUpHud();
     TickComboDisplay();
     TickLevelProgress();
@@ -2163,6 +2164,8 @@ public partial class UIManager : MonoBehaviour
     }
     FadePanel(missionPanel,false);
     FadePanel(loginPanel,false);
+    FadePanel(chestPanel,false);
+    RefreshChestShortcut();
     RefreshLoginRewards();
     EnsureMissionDay();
     RefreshMissionBoard();
@@ -3922,6 +3925,12 @@ public partial class UIManager : MonoBehaviour
 
   void TrackRewardedAdFocus(bool hasFocus)
   {
+    if (chestPending && !hasFocus) chestLostFocus = true;
+    if (chestPending && hasFocus && chestLostFocus)
+    {
+      chestLostFocus = false;
+      chestDeadline = Time.realtimeSinceStartup + 5f;
+    }
     if (earningsPending && hasFocus && earningsLostFocus)
     {
       earningsLostFocus = false;
@@ -3979,6 +3988,7 @@ public partial class UIManager : MonoBehaviour
 
   void HandleRewardedAvailabilityChanged(bool isReady)
   {
+    if (chestPanel && chestPanel.activeInHierarchy) RefreshChestControls();
     RefreshEarningsOffer();
     if (rewardedContinuePanel == null
         || !rewardedContinuePanel.activeInHierarchy

@@ -16,7 +16,7 @@ public partial class UIManager
         var tile = Art(parent,"RewardsButton",pagePurple,.625f,.012f,.238f,.063f);
         StylePageButton(tile,pagePurple);
         tile.GetComponent<Button>().onClick.AddListener(OpenLoginRewards);
-        Art(tile.transform,"Chest",missionChest,.045f,.09f,.33f,.8f);
+        Art(tile.transform,"Calendar",pageSkin.Slice(false,132,242,56,57),.045f,.09f,.33f,.8f);
         loginShortcut = MenuLabel(tile.transform,"Rewards",32,.37f,.1f,.54f,.76f);
     }
 

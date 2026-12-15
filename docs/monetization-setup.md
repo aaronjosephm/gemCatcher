@@ -23,7 +23,7 @@ Connect, and Google Play Console accounts.
    interstitial ad unit per platform. Note the **Ad unit ID**. Format:
    `ca-app-pub-XXXXXXXXXXXXXXXX/ZZZZZZZZZZ`
 5. Under each app, create one **Rewarded** ad unit shared by the game-over
-   continue and double-earnings offers. Note those two ad unit IDs as well.
+   continue, double earnings, and extra chest. Note both ad unit IDs.
 
 You'll end up with 6 IDs total: Android and iOS App IDs, two interstitial
 ad unit IDs, and two rewarded ad unit IDs.
@@ -140,6 +140,10 @@ with `com.unity.purchasing` and `com.google.ads.mobile`. Watch for:
   rewarded offer. A completed ad restores three lives without resetting the
   score or waves. Lose all lives again: the run must end without another
   revival. Start a new run and confirm its continue offer is available.
+- **Treasure chests** — Open the free chest with no ad ready. Check the
+  wallet delta against the displayed prize. With a test ad ready, skip
+  the extra chest ad, then retry and finish it. Only the completed ad
+  should pay. Reload and verify that neither chest can pay again today.
 - **Double earnings** — Finish a run with 1,250 points and decline any
   continue. Verify the wallet already increased by 1,250. With a test ad
   ready, choose Double Earnings and complete it. The wallet should increase
@@ -182,7 +186,10 @@ with `com.unity.purchasing` and `com.google.ads.mobile`. Watch for:
   automatic receipt re-validation elsewhere).
 - `Assets/Scripts/AdsManager.cs` — owns separate preloaded interstitial and
   rewarded ads. `IAPManager.AdsRemoved` disables forced interstitials, while
-  both player-initiated rewards remain available.
+  player-initiated rewards remain available.
+- `Assets/Scripts/TreasureChests.cs` — the free and optional ad chest use
+  the same odds and credit spendable points. Each is limited to one per
+  UTC day. Receipts and wallet credits are stored locally together.
 - `Assets/Scripts/UIManager.Earnings.cs` — offers one wallet bonus after
   game over in Campaign, Endless, or Daily. The offer waits for the continue
   decision and a ready ad. The level-clear screen is separate. The bonus
