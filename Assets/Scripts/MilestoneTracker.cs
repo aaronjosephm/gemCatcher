@@ -84,7 +84,7 @@ public static class MilestoneTracker
   private static void ApplyReward(Milestone m)
   {
     // No power-up rewards in Rush Mode.
-    if (m.powerUpRewards != null && GameState.Mode != GameState.GameMode.Rush)
+    if (m.powerUpRewards != null && !GameState.UsesRushGameplay)
     {
       foreach (PowerUpType type in m.powerUpRewards)
       {
