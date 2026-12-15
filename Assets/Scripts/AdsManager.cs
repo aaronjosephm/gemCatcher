@@ -80,7 +80,7 @@ public class AdsManager : MonoBehaviour
     public static bool PrivacyOptionsFormInProgress => privacyOptionsFormInProgress;
     public static string PrivacyOptionsStatusMessage => privacyOptionsStatusMessage;
 
-    public bool IsRewardedContinueReady
+    public bool IsRewardedAdReady
     {
         get
         {
@@ -845,9 +845,9 @@ public class AdsManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Ensures an opt-in rewarded continue ad is being prepared.
+    /// Ensures an opt-in rewarded ad is being prepared.
     /// </summary>
-    public void PrepareRewardedContinue()
+    public void PrepareRewardedAd()
     {
         if (!adsRequestPermitted)
         {
@@ -873,18 +873,18 @@ public class AdsManager : MonoBehaviour
     /// Shows the rewarded ad and reports true only after the SDK grants the
     /// reward and the full-screen content closes. Returns false if no ad was ready.
     /// </summary>
-    public bool TryShowRewardedContinue(Action<bool> onComplete)
+    public bool TryShowRewardedAd(Action<bool> onComplete)
     {
-        if (!IsRewardedContinueReady)
+        if (!IsRewardedAdReady)
         {
-            PrepareRewardedContinue();
+            PrepareRewardedAd();
             return false;
         }
 
 #if UNITY_EDITOR
         interstitialCadence.MarkRewardedAdShown(DateTime.UtcNow);
         SuspendGameAudioForAd();
-        StartCoroutine(SimulateRewardedContinue(result =>
+        StartCoroutine(SimulateRewardedAd(result =>
         {
             RestoreGameAudioAfterAd();
             onComplete?.Invoke(result);
@@ -943,7 +943,7 @@ public class AdsManager : MonoBehaviour
         return;
 #else
         if (!adsRequestPermitted || !sdkInitialized
-            || rewardedAdLoading || IsRewardedContinueReady)
+            || rewardedAdLoading || IsRewardedAdReady)
         {
             return;
         }
@@ -981,7 +981,7 @@ public class AdsManager : MonoBehaviour
                 DestroyRewarded();
                 rewardedAd = ad;
                 NotifyRewardedAvailability();
-                Debug.Log("[AdsManager] Rewarded continue ad preloaded.");
+                Debug.Log("[AdsManager] Rewarded ad preloaded.");
             });
         });
 #endif
@@ -1017,17 +1017,17 @@ public class AdsManager : MonoBehaviour
     }
 
 #if UNITY_EDITOR
-    private static IEnumerator SimulateRewardedContinue(Action<bool> onComplete)
+    private static IEnumerator SimulateRewardedAd(Action<bool> onComplete)
     {
         yield return new WaitForSecondsRealtime(0.25f);
-        Debug.Log("[AdsManager] Simulated rewarded continue completed in the Editor.");
+        Debug.Log("[AdsManager] Simulated rewarded ad completed in the Editor.");
         onComplete?.Invoke(true);
     }
 #endif
 
     private void NotifyRewardedAvailability()
     {
-        OnRewardedAvailabilityChanged?.Invoke(IsRewardedContinueReady);
+        OnRewardedAvailabilityChanged?.Invoke(IsRewardedAdReady);
     }
 
     private void SuspendGameAudioForAd()

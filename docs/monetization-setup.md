@@ -22,8 +22,8 @@ Connect, and Google Play Console accounts.
 4. Under each app, **Ad units > Add ad unit > Interstitial**. Create one
    interstitial ad unit per platform. Note the **Ad unit ID**. Format:
    `ca-app-pub-XXXXXXXXXXXXXXXX/ZZZZZZZZZZ`
-5. Under each app, create one **Rewarded** ad unit for the game-over continue
-   offer. Note those two ad unit IDs as well.
+5. Under each app, create one **Rewarded** ad unit shared by the game-over
+   continue and double-earnings offers. Note those two ad unit IDs as well.
 
 You'll end up with 6 IDs total: Android and iOS App IDs, two interstitial
 ad unit IDs, and two rewarded ad unit IDs.
@@ -139,7 +139,15 @@ with `com.unity.purchasing` and `com.google.ads.mobile`. Watch for:
 - **One revival per run:** Lose all three lives in Normal/Rush and accept the
   rewarded offer. A completed ad restores three lives without resetting the
   score or waves. Lose all lives again: the run must end without another
-  rewarded offer. Start a new run and confirm its rewarded offer is available.
+  revival. Start a new run and confirm its continue offer is available.
+- **Double earnings** — Finish a run with 1,250 points and decline any
+  continue. Verify the wallet already increased by 1,250. With a test ad
+  ready, choose Double Earnings and complete it. The wallet should increase
+  by another 1,250 exactly once. The score should remain 1,250. Repeat
+  after a revival and check that the bonus matches the whole run.
+- **No bonus** — Skip or interrupt the test ad and verify the base payout
+  remains intact. With no ad available or zero points, verify the offer
+  stays hidden. Daily results must never enable a replay.
 - **Decline/failure paths:** Declining ends the run. An unavailable, skipped,
   failed, or interrupted ad must not restore lives; retrying an unsuccessful
   ad is allowed while the first offer is open. Duplicate or late callbacks
@@ -174,8 +182,11 @@ with `com.unity.purchasing` and `com.google.ads.mobile`. Watch for:
   automatic receipt re-validation elsewhere).
 - `Assets/Scripts/AdsManager.cs` — owns separate preloaded interstitial and
   rewarded ads. `IAPManager.AdsRemoved` disables forced interstitials, while
-  the player-initiated rewarded continue remains available because it grants
-  a direct gameplay reward.
+  both player-initiated rewards remain available.
+- `Assets/Scripts/UIManager.Earnings.cs` — offers one wallet bonus after
+  game over in Campaign, Endless, or Daily. The offer waits for the continue
+  decision and a ready ad. The level-clear screen is separate. The bonus
+  never counts toward mastery, high scores, or Daily results.
 - `Assets/Scripts/UIManager.cs` — contains the gated "Remove Ads - $2"
   main-menu button and a "Restore Purchases" row in Settings. The purchase
   button is disabled at the release-configuration level for the current

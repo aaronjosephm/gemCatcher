@@ -1438,6 +1438,7 @@ public partial class UIManager : MonoBehaviour
         ReturnToMainMenu, 0, .53f, 1, .47f, wide: true);
     menu.transform.Find("Icon").localRotation = Quaternion.Euler(0, 0, 180);
 
+    BuildEarningsOffer(actions);
     gameOverPanel = panel;
     gameOverPanel.SetActive(false);
   }
@@ -2176,12 +2177,13 @@ public partial class UIManager : MonoBehaviour
     gameIsOver = false;
     rewardedContinueInProgress = false;
     scoreCreditedThisRun = 0;
+    ResetEarningsOffer();
     highScoreAtRoundStart = highScore;
 
     if (AdsManager.Instance != null)
     {
       AdsManager.Instance.NotifyRoundStarted();
-      AdsManager.Instance.PrepareRewardedContinue();
+      AdsManager.Instance.PrepareRewardedAd();
     }
   }
 
@@ -3496,6 +3498,7 @@ public partial class UIManager : MonoBehaviour
     }
 
     ShowRewardedContinueOffer();
+    RefreshEarningsOffer();
   }
 
   // The first game-over can now be provisional. Credit only the score delta
@@ -3533,7 +3536,7 @@ public partial class UIManager : MonoBehaviour
 
     if (AdsManager.Instance != null)
     {
-      AdsManager.Instance.PrepareRewardedContinue();
+      AdsManager.Instance.PrepareRewardedAd();
     }
   }
 
@@ -3806,7 +3809,7 @@ public partial class UIManager : MonoBehaviour
     SetRewardedContinueStatus("OPENING AD...", Color.white);
     StartRewardedAdTimeout(attemptId, 180f);
 
-    if (!ads.TryShowRewardedContinue(
+    if (!ads.TryShowRewardedAd(
         rewardEarned => HandleRewardedContinueResult(attemptId, rewardEarned)))
     {
       CancelRewardedAdTimeout();
@@ -3822,6 +3825,7 @@ public partial class UIManager : MonoBehaviour
     if (rewardedContinueInProgress) return;
     rewardedContinueAttemptId++;
     RoundManager.Instance?.FinalizeContinueDecline();
+    RefreshEarningsOffer();
     Time.timeScale = 1f;
     FadePanel(rewardedContinuePanel, false, 0.18f);
   }
@@ -3843,7 +3847,7 @@ public partial class UIManager : MonoBehaviour
       rewardedContinueDeclineButton.interactable = true;
       rewardedContinueAcceptButton.interactable = false;
       SetRewardedContinueStatus("WATCH THE FULL AD TO CONTINUE", new Color(1f, 0.70f, 0.35f));
-      AdsManager.Instance?.PrepareRewardedContinue();
+      AdsManager.Instance?.PrepareRewardedAd();
       return;
     }
 
@@ -3890,16 +3894,22 @@ public partial class UIManager : MonoBehaviour
 
   void OnApplicationPause(bool isPaused)
   {
-    TrackRewardedContinueFocus(!isPaused);
+    TrackRewardedAdFocus(!isPaused);
   }
 
   void OnApplicationFocus(bool hasFocus)
   {
-    TrackRewardedContinueFocus(hasFocus);
+    TrackRewardedAdFocus(hasFocus);
   }
 
-  void TrackRewardedContinueFocus(bool hasFocus)
+  void TrackRewardedAdFocus(bool hasFocus)
   {
+    if (earningsPending && hasFocus && earningsLostFocus)
+    {
+      earningsLostFocus = false;
+      ScheduleEarningsTimeout(5f);
+    }
+    if (earningsPending && !hasFocus) earningsLostFocus = true;
     if (!rewardedContinueInProgress) return;
 
     if (!hasFocus)
@@ -3939,7 +3949,7 @@ public partial class UIManager : MonoBehaviour
     rewardedContinueDeclineButton.interactable = true;
     rewardedContinueAcceptButton.interactable = false;
     SetRewardedContinueStatus("AD INTERRUPTED - TRY AGAIN", new Color(1f, 0.70f, 0.35f));
-    AdsManager.Instance?.PrepareRewardedContinue();
+    AdsManager.Instance?.PrepareRewardedAd();
   }
 
   void CancelRewardedAdTimeout()
@@ -3951,6 +3961,7 @@ public partial class UIManager : MonoBehaviour
 
   void HandleRewardedAvailabilityChanged(bool isReady)
   {
+    RefreshEarningsOffer();
     if (rewardedContinuePanel == null
         || !rewardedContinuePanel.activeInHierarchy
         || rewardedContinueInProgress)
@@ -3964,7 +3975,7 @@ public partial class UIManager : MonoBehaviour
   void RefreshRewardedContinueControls()
   {
     bool ready = AdsManager.Instance != null
-        && AdsManager.Instance.IsRewardedContinueReady;
+        && AdsManager.Instance.IsRewardedAdReady;
 
     if (rewardedContinueAcceptButton != null)
     {
