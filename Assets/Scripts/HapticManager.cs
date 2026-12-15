@@ -49,6 +49,7 @@ public class HapticManager : MonoBehaviour
         Heavy,
         /// <summary>Two-pulse confirmation (heart gem, bonus life, milestone).</summary>
         Success,
+        Perfect,
     }
 
 #if UNITY_ANDROID && !UNITY_EDITOR
@@ -138,6 +139,20 @@ public class HapticManager : MonoBehaviour
     void HandleGameOver() => Trigger(Intensity.Heavy);
     void HandlePowerUpActivated(PowerUpType _, float __) => Trigger(Intensity.Light);
 
+    float nextPerfectImpact;
+
+    public void PerfectImpact()
+    {
+        if (Time.unscaledTime < nextPerfectImpact) return;
+        nextPerfectImpact = Time.unscaledTime + .12f;
+        Trigger(Intensity.Perfect);
+    }
+
+#if UNITY_IOS && !UNITY_EDITOR
+    [System.Runtime.InteropServices.DllImport("__Internal")]
+    static extern void GemCatchPerfectImpact();
+#endif
+
     // -- Public trigger -------------------------------------------------------
 
     /// <summary>
@@ -151,10 +166,8 @@ public class HapticManager : MonoBehaviour
 #if UNITY_ANDROID && !UNITY_EDITOR
         TriggerAndroid(intensity);
 #elif UNITY_IOS && !UNITY_EDITOR
-        // Handheld.Vibrate on iOS triggers the standard short vibration; for
-        // anything richer the project would need to integrate an iOS-specific
-        // taptic-engine plugin. Keeping it simple for now.
-        Handheld.Vibrate();
+        if (intensity == Intensity.Perfect) GemCatchPerfectImpact();
+        else Handheld.Vibrate();
 #endif
     }
 
@@ -182,6 +195,10 @@ public class HapticManager : MonoBehaviour
             case Intensity.Heavy:
                 duration = 55;
                 amplitude = 255;
+                break;
+            case Intensity.Perfect:
+                duration = 18;
+                amplitude = 214;
                 break;
             case Intensity.Success:
                 // Two short pulses with a brief gap — distinctly "good news"

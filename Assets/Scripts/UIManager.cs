@@ -458,6 +458,7 @@ public partial class UIManager : MonoBehaviour
     TickMissions();
     TickLoginRewards();
     TickChests();
+    TickPerfectCatch();
     RefreshPowerUpHud();
     TickComboDisplay();
     TickLevelProgress();
@@ -648,7 +649,9 @@ public partial class UIManager : MonoBehaviour
   void HandleGemCaught(int amount, Vector3 worldPosition)
   {
     TrackMissionCatch();
-    SpawnFloatingScore(amount, worldPosition);
+    int bonus = RoundManager.Instance.LastCatchBonus;
+    if (bonus > 0) ShowPerfectCatch(amount, bonus, worldPosition);
+    else SpawnFloatingScore(amount, worldPosition);
   }
 
   // Red "-1 ♥" pop-up at the miss location. Misses no longer deduct points; the

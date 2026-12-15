@@ -228,9 +228,12 @@ public class RoundManager : MonoBehaviour
         OnGameWon?.Invoke();
     }
 
+    public int LastCatchBonus { get; private set; }
+
     /// <summary>Invoke the OnGemCaught event (called by CatchZone after scoring).</summary>
-    public void NotifyGemCaught(int amount, Vector3 worldPosition)
+    public void NotifyGemCaught(int amount, Vector3 worldPosition, int perfectBonus = 0)
     {
+        LastCatchBonus = perfectBonus;
         OnGemCaught?.Invoke(amount, worldPosition);
     }
 

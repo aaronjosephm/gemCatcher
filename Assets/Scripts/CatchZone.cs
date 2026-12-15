@@ -81,7 +81,7 @@ public class CatchZone : MonoBehaviour
 
             if (IsWithinBounds(fo, catcherCenter, catcherSize))
             {
-                ProcessCatch(fo);
+                ProcessCatch(fo, IsCentered(fo.transform.position.x - catcherCenter.x, catcherSize.x));
             }
         }
     }
@@ -114,11 +114,15 @@ public class CatchZone : MonoBehaviour
         if (!GameState.IsPlaying || Time.timeScale <= 0f
             || RoundManager.Instance == null || RoundManager.Instance.IsGameOver
             || RoundManager.Instance.HasCompletedLevel || !CanLightningCatch(fo)) return false;
-        ProcessCatch(fo);
+        ProcessCatch(fo, false);
         return !fo.gameObject.activeSelf;
     }
 
-    private void ProcessCatch(FallingObject fo)
+    // Use the gem pivot, so larger gems do not get a wider target.
+    public static bool IsCentered(float horizontalOffset, float width)
+        => width > 0f && Mathf.Abs(horizontalOffset) <= width * .15f;
+
+    private void ProcessCatch(FallingObject fo, bool centered)
     {
         if (!fo.gameObject.activeInHierarchy) return;
 
@@ -263,7 +267,7 @@ public class CatchZone : MonoBehaviour
         }
 
         SpecialGemType variant = fo.specialType;
-        HandleVariantCatch(variant, catchPosition, fo);
+        HandleVariantCatch(variant, catchPosition, fo, centered);
 
         fo.gameObject.SetActive(false);
     }
@@ -285,7 +289,7 @@ public class CatchZone : MonoBehaviour
 
     // ---- Variant catch routing ---------------------------------------------
 
-    private void HandleVariantCatch(SpecialGemType variant, Vector3 catchPosition, FallingObject fo)
+    private void HandleVariantCatch(SpecialGemType variant, Vector3 catchPosition, FallingObject fo, bool centered)
     {
         RoundManager rm = RoundManager.Instance;
 
@@ -328,8 +332,12 @@ public class CatchZone : MonoBehaviour
         // 2× SCORE power-up stacks multiplicatively with combo.
         int awarded = Mathf.RoundToInt(basePoints * comboMultiplier * PowerUpManager.DoubleScoreMultiplier);
         int before = rm.Score;
-        rm.AddScore(awarded);
-        rm.NotifyGemCaught(rm.Score - before, catchPosition);
+        bool perfect = centered && !GameState.IsTutorial && !fo.isPoisonGem && variant != SpecialGemType.Bomb;
+        rm.AddScore(awarded + (perfect ? awarded / 2 : 0));
+        // Campaign goals can clip part or all of the bonus.
+        int earned = rm.Score - before;
+        int bonus = Mathf.Max(0, earned - awarded);
+        rm.NotifyGemCaught(earned, catchPosition, bonus);
 
         // Every third consecutive catch grants +1 life (disabled in Rush — hearts only).
         if (!isRush && comboAfterCatch > 0 && comboAfterCatch % 3 == 0)
@@ -342,7 +350,12 @@ public class CatchZone : MonoBehaviour
         rm.RecordCatch(gemName);
 
         PlayCatchEffect(fo);
-        if (ComboManager.IsGemRush)
+        if (bonus > 0)
+        {
+            CatchBurst.Spawn(catchPosition, new Color(1f, .76f, .12f));
+            HapticManager.Instance?.PerfectImpact();
+        }
+        else if (ComboManager.IsGemRush)
             CatchBurst.Spawn(catchPosition + Vector3.up * 0.15f, ComboManager.CatchColor);
     }
 

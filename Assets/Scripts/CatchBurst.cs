@@ -60,13 +60,14 @@ public sealed class CatchBurst : MonoBehaviour
     poolRoot.hideFlags = HideFlags.DontSave;
     DontDestroyOnLoad(poolRoot);
 
-    Shader shader = Shader.Find("Universal Render Pipeline/Particles/Unlit")
-      ?? Shader.Find("Sprites/Default");
+    Shader shader = Shader.Find("Sprites/Default")
+      ?? Shader.Find("Universal Render Pipeline/Particles/Unlit");
     if (shader != null)
     {
       sharedMaterial = new Material(shader)
       {
         name = "Catch Burst Shared Material",
+        mainTexture = CreateSpark(),
         hideFlags = HideFlags.DontSave,
       };
     }
@@ -75,6 +76,27 @@ public sealed class CatchBurst : MonoBehaviour
     {
       CreateBurst();
     }
+  }
+
+  // One soft four-point glint shared by the entire prewarmed pool.
+  private static Texture2D CreateSpark()
+  {
+    const int size = 32;
+    var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+    {
+      wrapMode = TextureWrapMode.Clamp,
+      hideFlags = HideFlags.DontSave
+    };
+    for (int y = 0; y < size; ++y)
+    for (int x = 0; x < size; ++x)
+    {
+      float u = Mathf.Abs((x + .5f) * 2 / size - 1);
+      float v = Mathf.Abs((y + .5f) * 2 / size - 1);
+      float distance = u + v + 5 * u * v;
+      texture.SetPixel(x, y, new Color(1, 1, 1, 1 - Mathf.SmoothStep(0, 1, distance)));
+    }
+    texture.Apply(false, true);
+    return texture;
   }
 
   private static CatchBurst CreateBurst()
@@ -102,7 +124,7 @@ public sealed class CatchBurst : MonoBehaviour
     main.loop = false;
     main.startLifetime = 0.55f;
     main.startSpeed = 4.5f;
-    main.startSize = 0.18f;
+    main.startSize = 0.32f;
     main.startColor = Color.white;
     main.maxParticles = 60;
     main.simulationSpace = ParticleSystemSimulationSpace.World;
