@@ -29,7 +29,31 @@ public partial class UIManager
     Button MenuTile(Transform parent, string name, string label, string resource, Color color, UnityAction action, float x0,float y0,float x1,float y1)
     {
         var slot = MenuRegion(parent,name+"Slot",x0,y0,x1,y1);
-        Button b = string.IsNullOrEmpty(resource) ? BuildStackedMenuButton(slot,name,label,color,action) : BuildImageMenuButton(slot,name,label,resource,color,action);
+        string skin = name == "PlayButton" ? "GreenButton" : name == "EndlessButton" ? "RedButton" : name == "DailyButton" ? "PurpleButton" : "NavigationTile";
+        var texture = Resources.Load<Texture2D>("UI/Redesign/" + skin);
+        Button b;
+        if (texture != null)
+        {
+            var surface = MenuRegion(slot,name,0,0,1,1);
+            var image = surface.gameObject.AddComponent<Image>();
+            float border = Mathf.Min(texture.width, texture.height) * .22f;
+            image.sprite = Sprite.Create(texture,new Rect(0,0,texture.width,texture.height),new Vector2(.5f,.5f),100,0,SpriteMeshType.FullRect,new Vector4(border,border,border,border));
+            image.type = Image.Type.Sliced;
+            b = surface.gameObject.AddComponent<Button>();
+            b.targetGraphic = image;
+            b.onClick.AddListener(action);
+            var iconTexture = Resources.Load<Texture2D>("UI/Redesign/" + name + "Icon");
+            if(iconTexture != null)
+            {
+                var icon = MenuRegion(surface,"Icon",.08f,.18f,.30f,.82f).gameObject.AddComponent<Image>();
+                icon.sprite = CreateSprite(iconTexture);
+                icon.preserveAspect = true;
+                icon.raycastTarget = false;
+            }
+            MenuLabel(surface,"Label",label.ToUpperInvariant(),38,Color.white,iconTexture != null ? .32f : .05f,.08f,.95f,.92f);
+        }
+        else
+            b = string.IsNullOrEmpty(resource) ? BuildStackedMenuButton(slot,name,label,color,action) : BuildImageMenuButton(slot,name,label,resource,color,action);
         var r = b.GetComponent<RectTransform>();
         r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one;
         r.offsetMin = r.offsetMax = Vector2.zero;
