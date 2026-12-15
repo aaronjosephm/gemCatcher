@@ -35,10 +35,10 @@ public static class ComboManager
     new Tier(20, 3f), new Tier(30, 5f),
   };
 
-  private static Tier[] Tiers => GameState.Mode == GameState.GameMode.Rush
+  private static Tier[] Tiers => GameState.UsesRushGameplay
       ? rushTiers : legacyTiers;
 
-  public static bool IsGemRush => GameState.Mode == GameState.GameMode.Rush
+  public static bool IsGemRush => GameState.UsesRushGameplay
       && CurrentCombo >= 30;
 
   public static bool IsUltraRushLevel => LevelManager.SelectedLevel == LevelManager.LevelId.BlackHole;
@@ -151,7 +151,7 @@ public static class ComboManager
       else break;
     }
     // The same 30-catch achievement becomes a double-strength rush in Black Hole.
-    if (GameState.Mode == GameState.GameMode.Rush && count >= 30 && IsUltraRushLevel)
+    if (GameState.UsesRushGameplay && count >= 30 && IsUltraRushLevel)
       result *= 2f;
     return result;
   }
@@ -165,7 +165,7 @@ public static class ComboManager
   public static void RegisterCatch()
   {
     float prevMult = CurrentMultiplier;
-    if (GameState.Mode == GameState.GameMode.Rush && currentCombo >= 30) return;
+    if (GameState.UsesRushGameplay && currentCombo >= 30) return;
     currentCombo++;
     float newMult = CurrentMultiplier;
 

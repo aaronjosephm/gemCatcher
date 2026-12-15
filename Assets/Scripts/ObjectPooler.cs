@@ -231,7 +231,7 @@ public class ObjectPooler : MonoBehaviour
 
         // Rush Mode needs a larger gem pool for cluster spawning.
         int effectivePoolSize = poolSizePerPrefab;
-        if (GameState.Mode == GameState.GameMode.Rush)
+        if (GameState.UsesRushGameplay)
             effectivePoolSize = 20;
 
         // Initialize gem pool
@@ -258,7 +258,7 @@ public class ObjectPooler : MonoBehaviour
 
         // Load level-specific extra gem prefabs from Resources.
         var cfg = LevelManager.CurrentConfig;
-        Debug.Log($"[ObjectPooler] Level={cfg.id}, Rush={GameState.Mode == GameState.GameMode.Rush}, poolSize={effectivePoolSize}");
+        Debug.Log($"[ObjectPooler] Level={cfg.id}, Rush={GameState.UsesRushGameplay}, poolSize={effectivePoolSize}");
         placementDuration = cfg.placementDuration > 0f ? cfg.placementDuration : 3f;
         if (cfg.extraGemPrefabs != null)
         {
@@ -340,7 +340,7 @@ public class ObjectPooler : MonoBehaviour
         nextSpawnTime = Time.time + currentSpawnInterval;
 
         // In Rush mode, attach SpawnDirector to handle wave-based spawning.
-        if (GameState.Mode == GameState.GameMode.Rush)
+        if (GameState.UsesRushGameplay)
         {
             SpawnDirector director = GetComponent<SpawnDirector>();
             if (director == null) director = gameObject.AddComponent<SpawnDirector>();
@@ -408,7 +408,7 @@ public class ObjectPooler : MonoBehaviour
         if (GemCatcher.IsGameOver) return;
 
         // Rush Mode: tick heart gem timer.
-        if (GameState.Mode == GameState.GameMode.Rush)
+        if (GameState.UsesRushGameplay)
         {
             rushHeartGemTimer += Time.deltaTime;
             if (rushHeartGemTimer >= RushHeartGemInterval)
@@ -453,7 +453,7 @@ public class ObjectPooler : MonoBehaviour
         // ---- Rush Mode: wave-based spawning via SpawnDirector ----
         // SpawnDirector handles all gem/hazard spawning in Rush mode.
         // ObjectPooler just skips its own spawn loop.
-        if (GameState.Mode == GameState.GameMode.Rush)
+        if (GameState.UsesRushGameplay)
         {
             return;
         }
@@ -1080,7 +1080,7 @@ public class ObjectPooler : MonoBehaviour
     bool TrySpawnPowerUp()
     {
         // No power-ups in Rush Mode.
-        if (GameState.Mode == GameState.GameMode.Rush) return false;
+        if (GameState.UsesRushGameplay) return false;
 
         // Drop dead references first.
         for (int i = activePickups.Count - 1; i >= 0; i--)
@@ -1229,7 +1229,7 @@ public class ObjectPooler : MonoBehaviour
     // smallGemScaleFactor of their prefab size.
     private float GetCurrentGemScaleFactor()
     {
-        if (GameState.Mode == GameState.GameMode.Rush) return 1f;
+        if (GameState.UsesRushGameplay) return 1f;
         return GemCatcher.Score >= smallGemScoreThreshold ? smallGemScaleFactor : 1f;
     }
 
@@ -1262,7 +1262,7 @@ public class ObjectPooler : MonoBehaviour
         if (currentActiveGem != null && currentActiveGem.activeInHierarchy)
         {
             FallingObject inFlight = currentActiveGem.GetComponent<FallingObject>();
-            if (inFlight != null && GameState.Mode != GameState.GameMode.Rush)
+            if (inFlight != null && !GameState.UsesRushGameplay)
             {
                 float factor = newScore >= smallGemScoreThreshold ? smallGemScaleFactor : 1f;
                 inFlight.ApplyScaleFactor(factor);

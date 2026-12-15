@@ -756,7 +756,7 @@ public class FallingObject : MonoBehaviour
             }
 
             // In Rush Mode, missing a gem is harmless — no life lost.
-            if (GameState.Mode == GameState.GameMode.Rush)
+            if (GameState.UsesRushGameplay)
             {
                 gameObject.SetActive(false);
                 return;

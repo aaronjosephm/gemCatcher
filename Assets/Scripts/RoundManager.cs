@@ -29,7 +29,7 @@ public class RoundManager : MonoBehaviour
 
     /// <summary>Effective max lives for the current game mode.</summary>
     public static int EffectiveMaxLives =>
-        GameState.Mode == GameState.GameMode.Rush ? RUSH_MAX_LIVES : MAX_LIVES;
+        GameState.UsesRushGameplay ? RUSH_MAX_LIVES : MAX_LIVES;
 
     // ---- Singleton ---------------------------------------------------------
 
@@ -149,7 +149,7 @@ public class RoundManager : MonoBehaviour
     public void AddScore(int delta)
     {
         if (IsGameOver || HasCompletedLevel) return;
-        Score = Mathf.Max(0, Score + delta);
+        Score = (int)System.Math.Max(0L, System.Math.Min(int.MaxValue, (long)Score + delta));
         if (GameState.Mode == GameState.GameMode.Rush && !GameState.IsTutorial)
             Score = Mathf.Min(Score, LevelManager.GetFinishLineScore());
         OnScoreChanged?.Invoke(Score);

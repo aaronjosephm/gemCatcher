@@ -18,6 +18,7 @@ public static class GameState
     Normal,
     Daily,
     Rush,
+    Endless,
   }
 
   /// <summary>
@@ -47,6 +48,7 @@ public static class GameState
   /// deterministic spawning from a clean ObjectPooler.Start.
   /// </summary>
   public static GameMode Mode = GameMode.Normal;
+  public static bool UsesRushGameplay => Mode == GameMode.Rush || Mode == GameMode.Endless;
 
   // Reset on Play Mode entry so a leftover IsPlaying=true from a previous editor
   // session doesn't accidentally skip the menu the first time we run.
