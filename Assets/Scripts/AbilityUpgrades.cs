@@ -8,7 +8,7 @@ public static class AbilityUpgrades
     public static int Level(string id) => IsValid(id) ? Mathf.Clamp(PlayerPrefs.GetInt("Upgrade." + id, 0), 0, MaxLevel) : 0;
     public static long Cost(string id) => !IsValid(id) || Level(id) >= MaxLevel ? 0 : 25000L * (1L << Level(id));
     public static float EffectiveDuration(string id, float baseline) =>
-        baseline * (GameState.Mode == GameState.GameMode.Rush && !GameState.IsTutorial ? 1f + 0.05f * Level(id) : 1f);
+        baseline * (GameState.UsesRushGameplay && !GameState.IsTutorial ? 1f + 0.05f * Level(id) : 1f);
     public static bool Purchase(string id)
     {
         if (!IsValid(id) || Level(id) >= MaxLevel) return false;
