@@ -1763,7 +1763,7 @@ public partial class UIManager : MonoBehaviour
     stackRect.pivot = new Vector2(0.5f, 0.5f);
     stackRect.anchoredPosition = new Vector2(0f, -250f);
     stackRect.sizeDelta =
-        new Vector2(620f, IAPManager.RemoveAdsPurchaseEnabled ? 620f : 520f);
+        new Vector2(620f, IAPManager.RemoveAdsPurchaseEnabled ? 720f : 620f);
     VerticalLayoutGroup vlg = stackGo.GetComponent<VerticalLayoutGroup>();
     vlg.childAlignment = TextAnchor.MiddleCenter;
     vlg.spacing = 26f;
@@ -1774,6 +1774,7 @@ public partial class UIManager : MonoBehaviour
 
     BuildImageMenuButton(stackGo.transform, "PlayButton", "Play", "UI/PlayButton",
         new Color(0.20f, 0.60f, 0.35f), OnPlayClicked);
+    BuildStackedMenuButton(stackGo.transform, "EndlessButton", "Endless", new Color(0.35f, 0.25f, 0.65f), OnEndlessClicked);
     BuildImageMenuButton(stackGo.transform, "LevelsButton", "Levels", "UI/LevelsButton",
         new Color(0.15f, 0.45f, 0.65f), OnLevelsClicked);
     BuildImageMenuButton(stackGo.transform, "ShopButton", "Shop", "UI/ShopButton",
@@ -2405,11 +2406,18 @@ public partial class UIManager : MonoBehaviour
     if (livesDisplay != null) livesDisplay.gameObject.SetActive(visible);
     if (comboDisplayRoot != null)
       comboDisplayRoot.gameObject.SetActive(visible
-          && (GameState.Mode == GameState.GameMode.Rush || ComboManager.CurrentCombo > 0));
+          && (GameState.UsesRushGameplay || ComboManager.CurrentCombo > 0));
   }
 
   // Track which level was active when this scene instance loaded.
   private LevelManager.LevelId levelAtSceneLoad;
+
+  void OnEndlessClicked()
+  {
+    GameState.Mode = GameState.GameMode.Endless;
+    GameState.SkipMainMenuOnLoad = true;
+    SceneManager.LoadScene(LevelManager.GameplaySceneName);
+  }
 
   void OnPlayClicked()
   {
@@ -3906,7 +3914,7 @@ public partial class UIManager : MonoBehaviour
     GameObject go = CreateFloatingTextHost(worldPosition);
     if (go == null) return;
     FloatingScoreText popup = go.AddComponent<FloatingScoreText>();
-    if (amount > 0 && GameState.Mode == GameState.GameMode.Rush)
+    if (amount > 0 && GameState.UsesRushGameplay)
       popup.Initialize("+" + amount, ComboManager.CatchColor);
     else
       popup.Initialize(amount);
@@ -4019,7 +4027,7 @@ public partial class UIManager : MonoBehaviour
 
   static string HighScoreKey()
   {
-    return "HighScore_" + LevelManager.SelectedLevel.ToString();
+    return GameState.Mode == GameState.GameMode.Endless ? "HighScore_Endless_" + LevelManager.SelectedLevel : "HighScore_" + LevelManager.SelectedLevel.ToString();
   }
 
   void UpdateHighScoreText()
@@ -4080,7 +4088,7 @@ public partial class UIManager : MonoBehaviour
 
     if (gameOverTitleTmp != null)
     {
-      gameOverTitleTmp.text = "Game Over";
+      gameOverTitleTmp.text = GameState.Mode == GameState.GameMode.Endless ? "Endless Results" : "Game Over";
       gameOverTitleTmp.color = Color.white;
     }
     if (gameOverNewHighScoreGo != null)
@@ -4129,7 +4137,8 @@ public partial class UIManager : MonoBehaviour
       PlayerPrefs.SetString("TotalPoints", totalPoints.ToString());
     }
 
-    LevelManager.RecordLevelScore(LevelManager.SelectedLevel, finalScore);
+    if (GameState.Mode != GameState.GameMode.Endless)
+      LevelManager.RecordLevelScore(LevelManager.SelectedLevel, finalScore);
     PlayerPrefs.Save();
   }
 
@@ -5650,7 +5659,7 @@ public partial class UIManager : MonoBehaviour
   {
     if (comboDisplayTmp == null) return;
 
-    bool rush = GameState.Mode == GameState.GameMode.Rush;
+    bool rush = GameState.UsesRushGameplay;
     comboDisplayRoot.gameObject.SetActive(GameState.IsPlaying && !GemCatcher.IsGameOver
         && (rush || combo > 0));
     int next = ComboManager.NextThreshold;
@@ -5673,7 +5682,7 @@ public partial class UIManager : MonoBehaviour
   {
     // Bigger pop and a banner when the multiplier itself goes up.
     comboTierUpPending = true;
-    Color color = GameState.Mode == GameState.GameMode.Rush
+    Color color = GameState.UsesRushGameplay
         ? ComboManager.CatchColor : ColorForMultiplier(newMultiplier);
     SpawnBannerNotification(ComboManager.IsGemRush
         ? $"{ComboManager.RushName}! ×{newMultiplier:0.#}" : $"×{newMultiplier:0.#} STREAK!", color);
