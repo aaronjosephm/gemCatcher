@@ -149,6 +149,7 @@ public class ObjectPooler : MonoBehaviour
     // GemCatcher.EndGame() when the cap is reached.
     private int gemCapForRound;
     private int gemsSpawnedThisRound;
+    public bool DailyLimitReached => gemCapForRound > 0 && gemsSpawnedThisRound >= gemCapForRound;
 
     // MasterGem (Deep Space only) — spawns once when score reaches threshold.
     private GameObject masterGemInstance;
@@ -441,11 +442,11 @@ public class ObjectPooler : MonoBehaviour
         // gem is no longer in flight. Triggering EndGame() routes through the
         // existing OnGameOver path, so UIManager's game-over panel handles the
         // results screen the same way it does for a Normal-mode death.
-        if (gemCapForRound > 0
-            && gemsSpawnedThisRound >= gemCapForRound
-            && gemInactive
-            && !GemCatcher.IsGameOver)
+        if (DailyLimitReached)
         {
+            // A wave can have several gems in flight when the last slot spawns.
+            foreach (var gem in objectPool)
+                if (gem && gem.activeInHierarchy) return;
             GemCatcher.EndGame();
             return;
         }
@@ -768,8 +769,11 @@ public class ObjectPooler : MonoBehaviour
         "Magic_Gem_18", "Magic_Gem_3", "Magic_Gem_20", "Magic_Gem_9", "Magic_Gem_5"
     };
 
+    float GemRoll() => gemCapForRound > 0 ? RngFloat() : UnityEngine.Random.value;
+
     public void SpawnRushGemAt(float x, float y, float speed, float redGemChance = 0f)
     {
+        if (DailyLimitReached) return;
         // Heart gem spawns on a fixed 30-second timer.
         bool isHeart = rushHeartGemReady;
         if (isHeart) rushHeartGemReady = false;
@@ -790,7 +794,7 @@ public class ObjectPooler : MonoBehaviour
         var level = LevelManager.SelectedLevel;
         if (level == LevelManager.LevelId.BlackHole)
         {
-            int tier = isHeart ? 0 : UnityEngine.Random.Range(0, BlackHoleGems.Length);
+            int tier = isHeart ? 0 : gemCapForRound > 0 ? rng.Next(BlackHoleGems.Length) : UnityEngine.Random.Range(0, BlackHoleGems.Length);
             baseGem = upgradeGem = BlackHoleGems[tier];
             isRed = !isHeart && tier == 1;
             isDiamond = !isHeart && tier == 2;
@@ -806,7 +810,7 @@ public class ObjectPooler : MonoBehaviour
         {
             baseGem = "Magic_Gem_9"; // 5120 points.
             upgradeGem = "Magic_Gem_5"; // 10240 points.
-            useUpgrade = !isHeart && redGemChance > 0f && UnityEngine.Random.value < redGemChance;
+            useUpgrade = !isHeart && redGemChance > 0f && GemRoll() < redGemChance;
             isDesert = !isHeart && !useUpgrade;
             isCrystal = useUpgrade;
         }
@@ -814,7 +818,7 @@ public class ObjectPooler : MonoBehaviour
         {
             baseGem = "Magic_Gem_20"; // 2560 points.
             upgradeGem = "Magic_Gem_9"; // 5120 points.
-            useUpgrade = !isHeart && redGemChance > 0f && UnityEngine.Random.value < redGemChance;
+            useUpgrade = !isHeart && redGemChance > 0f && GemRoll() < redGemChance;
             isSnow = !isHeart && !useUpgrade;
             isDesert = useUpgrade;
         }
@@ -822,7 +826,7 @@ public class ObjectPooler : MonoBehaviour
         {
             baseGem = "Magic_Gem_3"; // Purple primary: 1280 points.
             upgradeGem = "Magic_Gem_20"; // Snow upgrade: 2560 points.
-            useUpgrade = !isHeart && redGemChance > 0f && UnityEngine.Random.value < redGemChance;
+            useUpgrade = !isHeart && redGemChance > 0f && GemRoll() < redGemChance;
             isMolten = !isHeart && !useUpgrade;
             isSnow = useUpgrade;
         }
@@ -830,7 +834,7 @@ public class ObjectPooler : MonoBehaviour
         {
             baseGem = "Magic_Gem_18"; // Sapphire: 640 points.
             upgradeGem = "Magic_Gem_3"; // Molten upgrade: 1280 points.
-            useUpgrade = !isHeart && redGemChance > 0f && UnityEngine.Random.value < redGemChance;
+            useUpgrade = !isHeart && redGemChance > 0f && GemRoll() < redGemChance;
             isSapphire = !isHeart && !useUpgrade;
             isMolten = useUpgrade;
         }
@@ -838,7 +842,7 @@ public class ObjectPooler : MonoBehaviour
         {
             baseGem = "Magic_Gem_22"; // Orange gem from Level 4: 320 points.
             upgradeGem = "Magic_Gem_18"; // Blue sapphire: 640 points.
-            useUpgrade = !isHeart && redGemChance > 0f && UnityEngine.Random.value < redGemChance;
+            useUpgrade = !isHeart && redGemChance > 0f && GemRoll() < redGemChance;
             isPlatinum = !isHeart && !useUpgrade;
             isSapphire = useUpgrade;
         }
@@ -847,7 +851,7 @@ public class ObjectPooler : MonoBehaviour
             // Level 4: Magic_Gem_24 (160pts) → Magic_Gem_22 (320pts)
             baseGem = "Magic_Gem_24";
             upgradeGem = "Magic_Gem_22";
-            useUpgrade = !isHeart && redGemChance > 0f && UnityEngine.Random.value < redGemChance;
+            useUpgrade = !isHeart && redGemChance > 0f && GemRoll() < redGemChance;
             isGolden = !useUpgrade;
             isPlatinum = useUpgrade;
         }
@@ -856,7 +860,7 @@ public class ObjectPooler : MonoBehaviour
             // Level 3: DiamondGem (80pts) → GoldenGem (160pts)
             baseGem = "Magic_Gem_1";
             upgradeGem = "Magic_Gem_24";
-            useUpgrade = !isHeart && redGemChance > 0f && UnityEngine.Random.value < redGemChance;
+            useUpgrade = !isHeart && redGemChance > 0f && GemRoll() < redGemChance;
             isDiamond = !useUpgrade; // base gem in level 3 is the diamond
             isGolden = useUpgrade;
         }
@@ -865,7 +869,7 @@ public class ObjectPooler : MonoBehaviour
             // Level 2: RedDiamond (40pts) → DiamondGem (80pts)
             baseGem = "RedDiamond";
             upgradeGem = "Magic_Gem_1";
-            useUpgrade = !isHeart && redGemChance > 0f && UnityEngine.Random.value < redGemChance;
+            useUpgrade = !isHeart && redGemChance > 0f && GemRoll() < redGemChance;
             isDiamond = useUpgrade;
             isRed = !useUpgrade; // base gem in level 2 is always red
         }
@@ -874,7 +878,7 @@ public class ObjectPooler : MonoBehaviour
             // Level 1 (and default): GreenVolcom (20pts) → RedDiamond (40pts)
             baseGem = "GreenVolcom";
             upgradeGem = "RedDiamond";
-            useUpgrade = !isHeart && redGemChance > 0f && UnityEngine.Random.value < redGemChance;
+            useUpgrade = !isHeart && redGemChance > 0f && GemRoll() < redGemChance;
             isRed = useUpgrade;
         }
 
@@ -976,6 +980,7 @@ public class ObjectPooler : MonoBehaviour
         }
         obj.SetActive(true);
         currentActiveGem = obj;
+        if (gemCapForRound > 0) gemsSpawnedThisRound++;
     }
 
     /// <summary>

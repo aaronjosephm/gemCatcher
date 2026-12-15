@@ -21,6 +21,20 @@ public sealed class GemMenuSkin : MonoBehaviour
     }
 
     readonly System.Collections.Generic.List<Sprite> sprites = new();
+    readonly Sprite[] items = new Sprite[9];
+    public Sprite Item(int index)
+    {
+        if (items[index]) return items[index];
+        var texture = Resources.Load<Texture2D>("UI/MenuKit/Items");
+        // Centers and row boundaries on the 1536 x 1024 atlas.
+        int x = index%3 == 0 ? 175 : index%3 == 1 ? 566 : 967;
+        int y = index/3 == 0 ? 688 : index/3 == 1 ? 366 : 18;
+        int height = index/3 == 1 ? 314 : 332;
+        var sprite = Sprite.Create(texture,new Rect(x,y,389,height),Vector2.one*.5f,100,0,SpriteMeshType.FullRect);
+        sprites.Add(sprite);
+        return items[index] = sprite;
+    }
+
     Texture2D lightTexture;
     public Sprite CreateLight()
     {

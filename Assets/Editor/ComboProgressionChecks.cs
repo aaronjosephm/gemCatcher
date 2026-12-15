@@ -79,6 +79,13 @@ public static class ComboProgressionChecks
                 && LevelManager.DesertUnlockScore == 3000000 && LevelManager.DiamondCaveUnlockScore == 6000000
                 && LevelManager.BlackHoleUnlockScore == 12000000 && LevelManager.FinalLevelGoal == 12000000,
                 "Campaign goal thresholds changed.");
+            GameState.Mode = GameState.GameMode.Daily;
+            ComboManager.ClearSilently();
+            tiers.Clear();
+            for (int i = 0; i < 35; i++) ComboManager.RegisterCatch();
+            Require(GameState.UsesRushGameplay && string.Join(",", tiers) == "5,10,20,30"
+                && ComboManager.CurrentCombo == 30 && ComboManager.CurrentMultiplier == 5f,
+                "Daily must use the regular wave gameplay and combo progression.");
             GameState.Mode = GameState.GameMode.Normal;
             ComboManager.ClearSilently();
             tiers.Clear();

@@ -118,7 +118,7 @@ public class SpawnDirector : MonoBehaviour
 
         // Initialize wave memory and seeded generation.
         waveMemory = new WaveMemory(6);
-        runSeed = System.Environment.TickCount;
+        runSeed = GameState.Mode == GameState.GameMode.Daily ? DailyChallenge.TodaySeed : System.Environment.TickCount;
         waveIndex = 0;
 
         // Load magnet prefab.
@@ -220,6 +220,8 @@ public class SpawnDirector : MonoBehaviour
     void Update()
     {
         if (!GameState.IsPlaying || GemCatcher.IsGameOver || Time.timeScale <= 0f) return;
+
+        if (pooler != null && pooler.DailyLimitReached) return;
 
         // --- Tutorial phase: scripted intro waves before normal gameplay ---
         if (tutorialActive)

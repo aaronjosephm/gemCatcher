@@ -46,7 +46,7 @@ public sealed class ComboLightning : MonoBehaviour
 
     void Charge(int count, float multiplier)
     {
-        if (GameState.Mode != GameState.GameMode.Rush || !GameState.IsPlaying
+        if (!GameState.IsCampaignOrDaily || !GameState.IsPlaying
             || !ComboManager.IsGemRush || Active) return;
         Tier = 4;
         IsUltra = ComboManager.IsUltraRush;

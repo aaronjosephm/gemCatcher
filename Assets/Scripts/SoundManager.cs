@@ -459,7 +459,7 @@ public class SoundManager : MonoBehaviour
 
     void HandleGemCaught(int amount, Vector3 worldPosition)
     {
-        float comboPitch = GameState.Mode == GameState.GameMode.Rush
+        float comboPitch = GameState.IsCampaignOrDaily
             ? ComboManager.CatchPitch
             : 1f + Mathf.Clamp01(ComboManager.CurrentCombo / 10f) * 0.6f;
         PlayWithFixedPitch("GemCaught", comboPitch);

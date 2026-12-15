@@ -6,18 +6,14 @@ public partial class UIManager
 {
     private GameObject upgradePanel;
     private TextMeshProUGUI upgradeBalance;
-    private readonly TextMeshProUGUI[] upgradeLabels = new TextMeshProUGUI[4];
-    private readonly Button[] upgradeButtons = new Button[4];
+    private readonly TextMeshProUGUI[] upgradeLabels = new TextMeshProUGUI[AbilityUpgrades.Ids.Length];
+    private readonly Button[] upgradeButtons = new Button[AbilityUpgrades.Ids.Length];
 
     void BuildUpgradeTab(Transform parent)
     {
         var go = new GameObject("Tab_upgrades", typeof(RectTransform), typeof(Image), typeof(Button));
         go.transform.SetParent(parent, false);
-        go.GetComponent<Image>().color = new Color(0.14f, 0.15f, 0.22f, 0.95f);
-        ProgressText("Label", go.transform, "UPGRADES", 30f, Color.white).rectTransform.anchorMin = Vector2.zero;
-        var rect = go.transform.GetChild(0).GetComponent<RectTransform>();
-        rect.anchorMax = Vector2.one;
-        rect.offsetMin = rect.offsetMax = Vector2.zero;
+        StyleTab(go.GetComponent<Image>(),"Upgrades",false);
         go.GetComponent<Button>().onClick.AddListener(OpenUpgradePanel);
     }
 
@@ -37,24 +33,26 @@ public partial class UIManager
                 ShowMainMenu();
                 return;
             }
-            if (shopBalanceText != null) shopBalanceText.text = $"\u2666 {WearableManager.Balance:N0}";
+            if (shopBalanceText != null) shopBalanceText.text = WearableManager.Balance.ToString("N0");
             RefreshShopGrid();
             RefreshShopActionBar();
             FadePanel(shopPanel, true);
         });
-        upgradeBalance = UpgradeLabel(content, "", 34f, 0.84f, 0.08f);
+        upgradeBalance = PageBalance(content);
         for (int i = 0; i < AbilityUpgrades.Ids.Length; i++)
         {
             int index = i;
-            float y = 0.72f - i * 0.17f;
-            upgradeLabels[i] = UpgradeLabel(content, "", 32f, y, 0.07f);
-            Button button = BuildPanelButton(content, "Upgrade" + i, "Upgrade",
-                new Color(0.15f, 0.45f, 0.28f), Vector2.zero, new Vector2(500f, 70f),
-                () => { AbilityUpgrades.Purchase(AbilityUpgrades.Ids[index]); RefreshUpgradePanel(); });
-            RectTransform rect = button.GetComponent<RectTransform>();
-            rect.anchorMin = new Vector2(0.2f, y - 0.075f);
-            rect.anchorMax = new Vector2(0.8f, y - 0.025f);
-            rect.offsetMin = rect.offsetMax = Vector2.zero;
+            var card = Art(content,"Ability",pageGold,.04f,.19f+i*.195f,.92f,.184f).transform;
+            card.GetComponent<Image>().pixelsPerUnitMultiplier = 1.8f;
+            Art(card,"Icon",pageSkin.Item(i),.07f,.16f,.24f,.64f);
+            upgradeLabels[i] = MenuLabel(card,"",46,.31f,.16f,.59f,.18f);
+            upgradeDetails[i] = MenuLabel(card,"",32,.30f,.34f,.61f,.14f);
+            upgradeDetails[i].color = PageGold;
+            var face = Art(card,"Upgrade"+i,pageGreen,.34f,.49f,.53f,.33f);
+            StylePageButton(face,pageGreen);
+            MenuLabel(face.transform,"",34,.09f,.09f,.82f,.76f);
+            var button = face.GetComponent<Button>();
+            button.onClick.AddListener(() => { AbilityUpgrades.Purchase(AbilityUpgrades.Ids[index]); RefreshUpgradePanel(); });
             upgradeButtons[i] = button;
         }
         RefreshUpgradePanel();
@@ -62,19 +60,11 @@ public partial class UIManager
         FadePanel(upgradePanel, true);
     }
 
-    static TextMeshProUGUI UpgradeLabel(Transform parent, string value, float size, float y, float height)
-    {
-        var label = ProgressText("UpgradeLabel", parent, value, size, Color.white);
-        var rect = label.rectTransform;
-        rect.anchorMin = new Vector2(0.08f, y - height / 2f);
-        rect.anchorMax = new Vector2(0.92f, y + height / 2f);
-        rect.offsetMin = rect.offsetMax = Vector2.zero;
-        return label;
-    }
+    readonly TextMeshProUGUI[] upgradeDetails = new TextMeshProUGUI[AbilityUpgrades.Ids.Length];
 
     void RefreshUpgradePanel()
     {
-        upgradeBalance.text = $"Points: {WearableManager.Balance:N0}";
+        upgradeBalance.text = WearableManager.Balance.ToString("N0");
         string[] names = { "Magnet", "Shield", "Invincibility", "Probability Drive" };
         float[] baselines = { PowerUpManager.MagnetDuration, PowerUpManager.ShieldDuration,
             PowerUpManager.InvincibilityDuration, PowerUpManager.SwapDuration };
@@ -84,10 +74,13 @@ public partial class UIManager
             int level = AbilityUpgrades.Level(id);
             long cost = AbilityUpgrades.Cost(id);
             float duration = baselines[i] * (1f + 0.05f * level);
-            upgradeLabels[i].text = $"{names[i]}  Lv {level}/10  |  {duration:0.#}s";
+            upgradeLabels[i].text = names[i];
+            upgradeDetails[i].text = $"Level {level}/{AbilityUpgrades.MaxLevel}    {duration:0.##}s";
+            if (level < AbilityUpgrades.MaxLevel)
+                upgradeDetails[i].text += $" to {duration + .05f * baselines[i]:0.##}s";
             upgradeButtons[i].interactable = level < AbilityUpgrades.MaxLevel && WearableManager.Balance >= cost;
             var label = upgradeButtons[i].GetComponentInChildren<TextMeshProUGUI>();
-            if (label != null) label.text = level == AbilityUpgrades.MaxLevel ? "MAX LEVEL" : $"Upgrade: {cost:N0} pts";
+            if (label != null) label.text = level == AbilityUpgrades.MaxLevel ? "MAX LEVEL" : $"Upgrade   {cost:N0}";
         }
     }
 }

@@ -90,6 +90,7 @@ public partial class UIManager
     {
         var panel = parent.parent;
         var skin = panel.gameObject.AddComponent<GemMenuSkin>();
+        PreparePages(skin);
         softLight = skin.CreateLight();
         menuFont = Resources.Load<TMP_FontAsset>("Fonts/Fredoka One SDF");
         var cave = MenuRegion(panel,"Crystal Cave",0,0,1,1).gameObject.AddComponent<RawImage>();
@@ -115,23 +116,23 @@ public partial class UIManager
             var gem = Art(parent,"Floating Gem",skin.Slice(false,4+i*62,180,62,51),.18f+i*.17f,gemRows[i],.127f,.063f);
             Animate(gem,Effect.Gem,i*1.37f);
         }
-        var star = skin.Slice(false,192,313,56,55);
+        var star = pageStar;
         for(int i=0;i<24;i++)
         {
             float size = .024f + i%4*.012f;
             Animate(Art(parent,"Spark",softLight,.04f+(i*.381966f)%.9f,.09f+(i*.127f)%.75f,size,size),
                 Effect.Spark,i*.71f);
         }
-        var dark = skin.Slice(true,0,320,256,60,31);
+        var dark = pageDark;
         var nav = skin.Slice(true,0,260,256,57,30);
         var wallet = Art(parent,"Balance",dark,.015f,.012f,.35f,.055f).transform;
         wallet.GetComponent<Image>().pixelsPerUnitMultiplier = 3;
-        Art(wallet,"Gem",skin.Slice(false,128,180,62,51),0,0,.26f,1);
+        Art(wallet,"Gem",pageGem,0,0,.26f,1);
         menuBalance = MenuLabel(wallet,"",36,.24f,.12f,.68f,.72f);
         MenuTile(parent,"SettingsButton","",dark,skin.Slice(false,192,242,58,57),OnSettingsButtonClicked,.875f,.01f,.11f,.074f).GetComponent<Image>().pixelsPerUnitMultiplier = 3;
 
         var gold = new Color(1,.86f,.31f);
-        var card = Art(parent,"Campaign",skin.Slice(true,0,5,256,74,39),.044f,.37f,.912f,.17f).transform;
+        var card = Art(parent,"Campaign",pageGold,.044f,.37f,.912f,.17f).transform;
         var preview = Art(card,"Frame",CreateUiRoundedSprite(),.08f,.18f,.19f,.64f);
         preview.color = new Color(.78f,.48f,1);
         var crop = Art(preview.transform,"Crop",CreateUiRoundedSprite(),.017f,.017f,.966f,.966f);
@@ -156,11 +157,11 @@ public partial class UIManager
             worldSegments[i] = segment;
         }
         menuCompleted = MenuLabel(card,"",29,.30f,.65f,.62f,.16f,true);
-        MenuTile(parent,"PlayButton","PLAY",skin.Slice(true,0,80,256,61,32),skin.Slice(false,12,244,48,55),
+        MenuTile(parent,"PlayButton","PLAY",pageGreen,pageArrow,
             OnPlayClicked,.14f,.54f,.72f,.126f);
-        MenuTile(parent,"EndlessButton","ENDLESS",skin.Slice(true,0,142,256,57,30),skin.Slice(false,68,246,60,49),
+        MenuTile(parent,"EndlessButton","ENDLESS",pageRed,skin.Slice(false,68,246,60,49),
             OnEndlessClicked,.03f,.677f,.46f,.119f);
-        MenuTile(parent,"DailyButton","DAILY\nCHALLENGE",skin.Slice(true,0,200,256,58,31),skin.Slice(false,132,242,56,57),
+        MenuTile(parent,"DailyButton","DAILY\nCHALLENGE",pagePurple,skin.Slice(false,132,242,56,57),
             OnDailyChallengeClicked,.51f,.677f,.46f,.119f);
         float step = IAPManager.RemoveAdsPurchaseEnabled ? .24f : .32f;
         Button Dock(int index,string name,string label,Sprite icon,UnityAction action) =>

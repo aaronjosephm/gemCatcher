@@ -171,7 +171,7 @@ public partial class UIManager : MonoBehaviour
   private GameObject bestScoreMenuGo;
   private Button removeAdsMenuButton;
   private const float SettingsContentWidth = 940f;
-  private const float SettingsRowHeight = 116f;
+  private const float SettingsRowHeight = 160f;
   private const float SettingsActionButtonWidth = 380f;
   private const float SettingsPrivacyRowHeight = 178f;
   private const string PrivacyPolicyUrl = "https://gemcatch.app/privacy-policy/";
@@ -1960,56 +1960,6 @@ public partial class UIManager : MonoBehaviour
   /// Compact top bar with a back arrow on the left and a title.
   /// Matches the shop screen style.
   /// </summary>
-  void BuildTopBarBackArrow(Transform parent, string title, UnityEngine.Events.UnityAction onClick)
-  {
-    GameObject topBar = new GameObject("TopBar", typeof(RectTransform));
-    topBar.transform.SetParent(parent, false);
-    RectTransform topBarR = topBar.GetComponent<RectTransform>();
-    topBarR.anchorMin = new Vector2(0f, 0.93f);
-    topBarR.anchorMax = new Vector2(1f, 0.99f);
-    topBarR.offsetMin = Vector2.zero;
-    topBarR.offsetMax = Vector2.zero;
-
-    // Back arrow button
-    GameObject backGo = new GameObject("BackBtn", typeof(RectTransform), typeof(Button));
-    backGo.transform.SetParent(topBar.transform, false);
-    RectTransform backR = backGo.GetComponent<RectTransform>();
-    backR.anchorMin = new Vector2(0f, 0f);
-    backR.anchorMax = new Vector2(0.15f, 1f);
-    backR.offsetMin = Vector2.zero;
-    backR.offsetMax = Vector2.zero;
-    Image backHit = backGo.AddComponent<Image>();
-    backHit.color = new Color(0, 0, 0, 0);
-    Button backBtn = backGo.GetComponent<Button>();
-    backBtn.targetGraphic = backHit;
-    backBtn.onClick.AddListener(onClick);
-
-    TextMeshProUGUI arrowTmp = new GameObject("Arrow", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
-    arrowTmp.transform.SetParent(backGo.transform, false);
-    RectTransform arrowR = arrowTmp.GetComponent<RectTransform>();
-    arrowR.anchorMin = Vector2.zero; arrowR.anchorMax = Vector2.one;
-    arrowR.offsetMin = new Vector2(15f, 0f); arrowR.offsetMax = Vector2.zero;
-    arrowTmp.text = "\u2190";
-    arrowTmp.fontSize = SubpageBackArrowFontSize;
-    arrowTmp.fontStyle = FontStyles.Bold;
-    arrowTmp.alignment = TextAlignmentOptions.MidlineLeft;
-    arrowTmp.color = Color.white;
-    GameTextStyle.ApplyWithoutOutline(arrowTmp);
-
-    // Title
-    TextMeshProUGUI titleTmp = new GameObject("Title", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
-    titleTmp.transform.SetParent(topBar.transform, false);
-    RectTransform titleR = titleTmp.GetComponent<RectTransform>();
-    titleR.anchorMin = new Vector2(0.15f, 0f);
-    titleR.anchorMax = new Vector2(0.85f, 1f);
-    titleR.offsetMin = Vector2.zero; titleR.offsetMax = Vector2.zero;
-    titleTmp.text = title;
-    titleTmp.fontSize = 36;
-    titleTmp.fontStyle = FontStyles.Bold;
-    titleTmp.alignment = TextAlignmentOptions.MidlineLeft;
-    titleTmp.color = Color.white;
-  }
-
   // Builds a full-screen, near-opaque panel that hosts a single menu screen.
   // The returned panel's RectTransform fills the WHOLE screen (so background
   // dim/color extends behind the Dynamic Island, notch, home indicator, etc.),
@@ -2309,141 +2259,8 @@ public partial class UIManager : MonoBehaviour
     // Title
     BuildTopBarBackArrow(contentParent, "LEVELS", OnLevelSelectBackClicked);
 
-    // Level cards container
-    GameObject cardsGo = new GameObject("LevelCards", typeof(RectTransform), typeof(VerticalLayoutGroup));
-    cardsGo.transform.SetParent(contentParent, false);
-    RectTransform cardsRect = cardsGo.GetComponent<RectTransform>();
-    cardsRect.anchorMin = new Vector2(0.5f, 0.5f);
-    cardsRect.anchorMax = new Vector2(0.5f, 0.5f);
-    cardsRect.pivot = new Vector2(0.5f, 0.5f);
-    cardsRect.anchoredPosition = new Vector2(0f, -50f);
-    float cardsHeight = LevelManager.AllLevels.Length * 170f - 30f;
-    cardsRect.sizeDelta = new Vector2(700f, cardsHeight);
-    RectTransform cardsParent = contentParent as RectTransform;
-    if (cardsParent != null && cardsParent.rect.height > 0f)
-      cardsRect.localScale = Vector3.one * Mathf.Min(1f,
-          cardsParent.rect.height * 0.72f / cardsHeight, cardsParent.rect.width * 0.92f / 700f);
-    VerticalLayoutGroup vlg = cardsGo.GetComponent<VerticalLayoutGroup>();
-    vlg.childAlignment = TextAnchor.MiddleCenter;
-    vlg.spacing = 30f;
-    vlg.childControlWidth = false;
-    vlg.childControlHeight = false;
-    vlg.childForceExpandWidth = false;
-    vlg.childForceExpandHeight = false;
-
-    foreach (var level in LevelManager.AllLevels)
-    {
-      BuildLevelCard(cardsGo.transform, level);
-    }
-
-    // Back button at bottom
-    // Back arrow is in the top bar now.
-
+    BuildWorldGrid(contentParent);
     levelSelectPanel.SetActive(false);
-  }
-
-  void BuildLevelCard(Transform parent, LevelManager.LevelConfig config)
-  {
-    bool unlocked = LevelManager.IsUnlocked(config.id);
-    bool selected = LevelManager.SelectedLevel == config.id;
-
-    Color bgColor = unlocked
-        ? (selected ? new Color(0.20f, 0.55f, 0.35f) : new Color(0.18f, 0.22f, 0.30f))
-        : new Color(0.12f, 0.12f, 0.15f);
-
-    GameObject cardGo = new GameObject(config.displayName + "Card", typeof(RectTransform));
-    cardGo.transform.SetParent(parent, false);
-    RectTransform cardRect = cardGo.GetComponent<RectTransform>();
-    cardRect.sizeDelta = new Vector2(650f, 140f);
-
-    Image cardBg = cardGo.AddComponent<Image>();
-    cardBg.color = bgColor;
-    // Rounded corners are not natively available without a sprite; use a solid rect.
-
-    // Level name
-    GameObject nameGo = new GameObject("Name", typeof(RectTransform));
-    nameGo.transform.SetParent(cardGo.transform, false);
-    RectTransform nameRect = nameGo.GetComponent<RectTransform>();
-    nameRect.anchorMin = new Vector2(0f, 0.5f);
-    nameRect.anchorMax = new Vector2(0.7f, 0.5f);
-    nameRect.pivot = new Vector2(0f, 0.5f);
-    nameRect.anchoredPosition = new Vector2(40f, 10f);
-    nameRect.sizeDelta = new Vector2(0f, 60f);
-    TextMeshProUGUI nameTmp = nameGo.AddComponent<TextMeshProUGUI>();
-    nameTmp.text = config.displayName;
-    nameTmp.fontSize = 42f;
-    nameTmp.fontStyle = FontStyles.Bold;
-    nameTmp.alignment = TextAlignmentOptions.MidlineLeft;
-    nameTmp.color = unlocked ? Color.white : new Color(0.5f, 0.5f, 0.5f);
-
-    // Status text
-    GameObject statusGo = new GameObject("Status", typeof(RectTransform));
-    statusGo.transform.SetParent(cardGo.transform, false);
-    RectTransform statusRect = statusGo.GetComponent<RectTransform>();
-    statusRect.anchorMin = new Vector2(0f, 0f);
-    statusRect.anchorMax = new Vector2(0.7f, 0.5f);
-    statusRect.pivot = new Vector2(0f, 0.5f);
-    statusRect.anchoredPosition = new Vector2(40f, -5f);
-    statusRect.sizeDelta = new Vector2(0f, 40f);
-    TextMeshProUGUI statusTmp = statusGo.AddComponent<TextMeshProUGUI>();
-    statusTmp.fontSize = 30f;
-    statusTmp.alignment = TextAlignmentOptions.MidlineLeft;
-
-    if (!unlocked)
-    {
-      statusTmp.text = $"Beat previous level ({config.unlockScore:N0} pts)";
-      statusTmp.color = new Color(0.6f, 0.4f, 0.3f);
-    }
-    else if (selected)
-    {
-      statusTmp.text = "SELECTED";
-      statusTmp.color = new Color(0.7f, 1f, 0.8f);
-    }
-    else
-    {
-      statusTmp.text = "Tap to select";
-      statusTmp.color = new Color(0.7f, 0.7f, 0.8f);
-    }
-
-    // Difficulty badge on right
-    GameObject diffGo = new GameObject("Difficulty", typeof(RectTransform));
-    diffGo.transform.SetParent(cardGo.transform, false);
-    RectTransform diffRect = diffGo.GetComponent<RectTransform>();
-    diffRect.anchorMin = new Vector2(0.7f, 0f);
-    diffRect.anchorMax = new Vector2(1f, 1f);
-    diffRect.pivot = new Vector2(0.5f, 0.5f);
-    diffRect.anchoredPosition = Vector2.zero;
-    diffRect.sizeDelta = Vector2.zero;
-    TextMeshProUGUI diffTmp = diffGo.AddComponent<TextMeshProUGUI>();
-    diffTmp.fontSize = 28f;
-    diffTmp.alignment = TextAlignmentOptions.Center;
-    diffTmp.color = new Color(1f, 0.85f, 0.35f);
-    diffTmp.text = config.id == LevelManager.LevelId.Cave ? "Easy"
-                 : config.id == LevelManager.LevelId.Jungle ? "Hard"
-                 : config.id == LevelManager.LevelId.Space ? "Expert"
-                 : "Brutal";
-
-    // Show persistent mastery below the difficulty label without changing card height.
-    diffRect.anchoredPosition = new Vector2(0f, 24f);
-    diffRect.anchorMin = new Vector2(0.7f, 0.5f);
-    diffRect.anchorMax = new Vector2(1f, 0.5f);
-    diffRect.sizeDelta = new Vector2(0f, 40f);
-    GameObject masteryGo = new GameObject("MasteryStars", typeof(RectTransform));
-    masteryGo.transform.SetParent(cardGo.transform, false);
-    RectTransform masteryRect = masteryGo.GetComponent<RectTransform>();
-    masteryRect.anchorMin = masteryRect.anchorMax = new Vector2(0.85f, 0.5f);
-    masteryRect.sizeDelta = new Vector2(180f, 48f);
-    masteryRect.anchoredPosition = new Vector2(0f, -25f);
-    masteryRect.localScale = Vector3.one * 0.85f;
-    BuildMasteryStars(masteryRect, unlocked ? LevelManager.GetMastery(config.id) : 0, 0f);
-
-    // Button interaction
-    if (unlocked && !selected)
-    {
-      Button btn = cardGo.AddComponent<Button>();
-      var levelId = config.id;
-      btn.onClick.AddListener(() => SelectLevel(levelId));
-    }
   }
 
   // When true, show level select panel instead of main menu after scene reload.
@@ -2538,8 +2355,8 @@ public partial class UIManager : MonoBehaviour
     // Camera
     GameObject camGo = new GameObject("PreviewCam");
     camGo.transform.SetParent(shopPreviewRoot.transform, false);
-    camGo.transform.localPosition = new Vector3(0f, 0f, 2.5f);
-    camGo.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+    camGo.transform.localPosition = new Vector3(0f, .10f, -2.5f);
+    camGo.transform.localRotation = Quaternion.identity;
     shopPreviewCamera = camGo.AddComponent<Camera>();
     shopPreviewCamera.targetTexture = shopPreviewRT;
     shopPreviewCamera.clearFlags = CameraClearFlags.SolidColor;
@@ -2551,17 +2368,17 @@ public partial class UIManager : MonoBehaviour
     // Key light
     GameObject lightGo = new GameObject("PreviewLight");
     lightGo.transform.SetParent(shopPreviewRoot.transform, false);
-    lightGo.transform.localPosition = new Vector3(1f, 2f, 2f);
+    lightGo.transform.localPosition = new Vector3(1f, 2f, -2f);
     lightGo.transform.LookAt(shopPreviewRoot.transform);
     Light previewLight = lightGo.AddComponent<Light>();
     previewLight.type = LightType.Directional;
-    previewLight.intensity = 1.2f;
+    previewLight.intensity = .55f;
     previewLight.color = Color.white;
 
     // Fill light
     GameObject fillGo = new GameObject("FillLight");
     fillGo.transform.SetParent(shopPreviewRoot.transform, false);
-    fillGo.transform.localPosition = new Vector3(-1f, -0.5f, 1.5f);
+    fillGo.transform.localPosition = new Vector3(-1f, -0.5f, -1.5f);
     fillGo.transform.LookAt(shopPreviewRoot.transform);
     Light fillLight = fillGo.AddComponent<Light>();
     fillLight.type = LightType.Directional;
@@ -2594,8 +2411,7 @@ public partial class UIManager : MonoBehaviour
       CatcherManager.Instance.ApplyGlassAppearance(shopPreviewCatchy);
       SkinManager.ApplyEquippedSkin(shopPreviewCatchy);
       shopPreviewCatchy.AddComponent<CatchyFace>();
-      var spinner = shopPreviewCatchy.AddComponent<SimpleSpinner>();
-      spinner.speed = new Vector3(0f, 30f, 0f);
+      shopPreviewCatchy.transform.localRotation = Quaternion.Euler(-9f, -16f, 0);
       ApplyShopPreviewWearables(null);
     }
 
@@ -2736,98 +2552,17 @@ public partial class UIManager : MonoBehaviour
     shopPanel = BuildFullScreenPanel("ShopPanel (auto)",
         new Color(0.04f, 0.05f, 0.08f, 0.97f), out Transform content);
 
-    // ════════════════════════════════════════════════════════════════════
-    //  TOP BAR  ←  SHOP                         💎 1,200
-    // ════════════════════════════════════════════════════════════════════
-    GameObject topBar = new GameObject("TopBar", typeof(RectTransform));
-    topBar.transform.SetParent(content, false);
-    RectTransform topBarR = topBar.GetComponent<RectTransform>();
-    topBarR.anchorMin = new Vector2(0f, 0.93f);
-    topBarR.anchorMax = new Vector2(1f, 0.99f);
-    topBarR.offsetMin = Vector2.zero;
-    topBarR.offsetMax = Vector2.zero;
-
-    // Back arrow button (left)
-    {
-      GameObject backGo = new GameObject("BackBtn", typeof(RectTransform), typeof(Button));
-      backGo.transform.SetParent(topBar.transform, false);
-      RectTransform backR = backGo.GetComponent<RectTransform>();
-      backR.anchorMin = new Vector2(0f, 0f);
-      backR.anchorMax = new Vector2(0.15f, 1f);
-      backR.offsetMin = Vector2.zero;
-      backR.offsetMax = Vector2.zero;
-      // Invisible hit area
-      Image backHit = backGo.AddComponent<Image>();
-      backHit.color = new Color(0, 0, 0, 0);
-      Button backBtn = backGo.GetComponent<Button>();
-      backBtn.targetGraphic = backHit;
-      backBtn.onClick.AddListener(OnShopBackClicked);
-
-      TextMeshProUGUI backTmp = new GameObject("Arrow", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
-      backTmp.transform.SetParent(backGo.transform, false);
-      RectTransform arrowR = backTmp.GetComponent<RectTransform>();
-      arrowR.anchorMin = Vector2.zero; arrowR.anchorMax = Vector2.one;
-      arrowR.offsetMin = new Vector2(15f, 0f); arrowR.offsetMax = Vector2.zero;
-      backTmp.text = "\u2190";
-      backTmp.fontSize = SubpageBackArrowFontSize;
-      backTmp.fontStyle = FontStyles.Bold;
-      backTmp.alignment = TextAlignmentOptions.MidlineLeft;
-      backTmp.color = Color.white;
-      GameTextStyle.ApplyWithoutOutline(backTmp);
-    }
-
-    // SHOP title (left of center)
-    {
-      TextMeshProUGUI titleTmp = new GameObject("Title", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
-      titleTmp.transform.SetParent(topBar.transform, false);
-      RectTransform titleR = titleTmp.GetComponent<RectTransform>();
-      titleR.anchorMin = new Vector2(0.15f, 0f);
-      titleR.anchorMax = new Vector2(0.5f, 1f);
-      titleR.offsetMin = Vector2.zero; titleR.offsetMax = Vector2.zero;
-      titleTmp.text = "SHOP";
-      titleTmp.fontSize = 36;
-      titleTmp.fontStyle = FontStyles.Bold;
-      titleTmp.alignment = TextAlignmentOptions.MidlineLeft;
-      titleTmp.color = Color.white;
-    }
-
-    // Balance pill (right side)
-    {
-      GameObject pillGo = new GameObject("BalancePill", typeof(RectTransform));      pillGo.transform.SetParent(topBar.transform, false);
-      RectTransform pillR = pillGo.GetComponent<RectTransform>();
-      pillR.anchorMin = new Vector2(0.52f, 0.15f);
-      pillR.anchorMax = new Vector2(0.97f, 0.85f);
-      pillR.offsetMin = Vector2.zero;
-      pillR.offsetMax = Vector2.zero;
-      // No background — just text
-
-      TextMeshProUGUI balTmp = new GameObject("BalText", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
-      balTmp.transform.SetParent(pillGo.transform, false);
-      RectTransform balR = balTmp.GetComponent<RectTransform>();
-      balR.anchorMin = Vector2.zero; balR.anchorMax = Vector2.one;
-      balR.offsetMin = new Vector2(8f, 0f); balR.offsetMax = new Vector2(-8f, 0f);
-      balTmp.text = $"\u2666 {WearableManager.Balance:N0}";
-      balTmp.fontSize = 28;
-      balTmp.fontStyle = FontStyles.Bold;
-      balTmp.alignment = TextAlignmentOptions.MidlineRight;
-      balTmp.color = new Color(1f, 0.85f, 0.35f);
-      shopBalanceText = balTmp;
-    }
-
-    // ════════════════════════════════════════════════════════════════════
-    //  CHARACTER PREVIEW — large RenderTexture of spinning Catchy
-    // ════════════════════════════════════════════════════════════════════
+    BuildTopBarBackArrow(content, "SHOP", OnShopBackClicked);
+    shopBalanceText = PageBalance(content);
     GameObject previewGo = new GameObject("Preview", typeof(RectTransform));
     previewGo.transform.SetParent(content, false);
     RectTransform previewR = previewGo.GetComponent<RectTransform>();
     previewR.anchorMin = new Vector2(0.08f, 0.55f);
-    previewR.anchorMax = new Vector2(0.92f, 0.92f);
+    previewR.anchorMax = new Vector2(0.92f, 0.82f);
     previewR.offsetMin = Vector2.zero;
     previewR.offsetMax = Vector2.zero;
 
-    // Subtle background behind preview
-    // No background — catchy floats over the panel
-
+    Art(previewGo.transform,"Light",softLight,0,0,1,1).color = new Color(.25f,.68f,1,.8f);
     // RawImage for the render texture
     GameObject rawGo = new GameObject("RawPreview", typeof(RectTransform));
     rawGo.transform.SetParent(previewGo.transform, false);
@@ -2838,6 +2573,9 @@ public partial class UIManager : MonoBehaviour
     rawR.offsetMax = Vector2.zero;
     UnityEngine.UI.RawImage rawImg = rawGo.AddComponent<UnityEngine.UI.RawImage>();
     rawImg.raycastTarget = false;
+    var fit = rawGo.AddComponent<AspectRatioFitter>();
+    fit.aspectRatio = 1;
+    fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
     if (shopPreviewRT != null)
       rawImg.texture = shopPreviewRT;
 
@@ -2902,13 +2640,14 @@ public partial class UIManager : MonoBehaviour
     gridR.sizeDelta = new Vector2(0f, 0f);
 
     GridLayoutGroup glg = gridGo.GetComponent<GridLayoutGroup>();
-    glg.cellSize = new Vector2(258f, 176f);
+    glg.cellSize = new Vector2(258f, 240f);
     glg.spacing = new Vector2(18f, 18f);
     glg.startCorner = GridLayoutGroup.Corner.UpperLeft;
     glg.startAxis = GridLayoutGroup.Axis.Horizontal;
     glg.childAlignment = TextAnchor.UpperCenter;
     glg.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-    glg.constraintCount = 2;
+    glg.constraintCount = 3;
+    gridGo.AddComponent<MenuGridFit>();
     glg.padding = new RectOffset(12, 12, 12, 12);
 
     ContentSizeFitter csf = gridGo.GetComponent<ContentSizeFitter>();
@@ -2959,80 +2698,9 @@ public partial class UIManager : MonoBehaviour
     card.transform.SetParent(parent, false);
 
     Image cardBg = card.GetComponent<Image>();
-    Color baseColor;
-    if (selected)         baseColor = new Color(0.16f, 0.20f, 0.35f);
-    else if (equipped)    baseColor = new Color(0.10f, 0.22f, 0.15f);
-    else if (owned)       baseColor = new Color(0.10f, 0.11f, 0.16f);
-    else                  baseColor = new Color(0.07f, 0.07f, 0.10f);
-    cardBg.color = baseColor;
-
-    // Make the button invisible (no highlight/press color changes) — acts like a tappable image
-    Button btn = card.GetComponent<Button>();
-    btn.targetGraphic = cardBg;
-    btn.transition = UnityEngine.UI.Selectable.Transition.None;
-    var nav = btn.navigation;
-    nav.mode = UnityEngine.UI.Navigation.Mode.None;
-    btn.navigation = nav;
-
-    // Selected glow border
-    if (selected)
-    {
-      GameObject glow = new GameObject("SelectGlow", typeof(RectTransform));
-      glow.transform.SetParent(card.transform, false);
-      RectTransform glowR = glow.GetComponent<RectTransform>();
-      glowR.anchorMin = Vector2.zero; glowR.anchorMax = Vector2.one;
-      glowR.offsetMin = new Vector2(-3f, -3f); glowR.offsetMax = new Vector2(3f, 3f);
-      Image glowImg = glow.AddComponent<Image>();
-      glowImg.color = new Color(0.4f, 0.55f, 1f, 0.35f);
-      glowImg.raycastTarget = false;
-      glow.transform.SetAsFirstSibling();
-    }
-
-    // Item name (centered, no icon)
-    TextMeshProUGUI nameTmp = new GameObject("Name", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
-    nameTmp.transform.SetParent(card.transform, false);
-    RectTransform nameR = nameTmp.GetComponent<RectTransform>();
-    nameR.anchorMin = new Vector2(0.05f, 0.25f);
-    nameR.anchorMax = new Vector2(0.95f, 0.65f);
-    nameR.offsetMin = Vector2.zero; nameR.offsetMax = Vector2.zero;
-    nameTmp.text = def.displayName.ToUpperInvariant();
-    nameTmp.fontSize = 24;
-    nameTmp.fontStyle = FontStyles.Bold;
-    nameTmp.alignment = TextAlignmentOptions.Center;
-    nameTmp.color = Color.white;
-    nameTmp.raycastTarget = false;
-
-    // Price / status (bottom)
-    TextMeshProUGUI priceTmp = new GameObject("Price", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
-    priceTmp.transform.SetParent(card.transform, false);
-    RectTransform priceR = priceTmp.GetComponent<RectTransform>();
-    priceR.anchorMin = new Vector2(0.05f, 0.02f);
-    priceR.anchorMax = new Vector2(0.95f, 0.20f);
-    priceR.offsetMin = Vector2.zero; priceR.offsetMax = Vector2.zero;
-    priceTmp.fontSize = 18;
-    priceTmp.alignment = TextAlignmentOptions.Center;
-    priceTmp.raycastTarget = false;
-
-    if (equipped)
-    {
-      priceTmp.text = "(EQUIPPED)";
-      priceTmp.color = new Color(0.5f, 1f, 0.7f);
-    }
-    else if (owned)
-    {
-      priceTmp.text = "(OWNED)";
-      priceTmp.color = new Color(0.6f, 0.7f, 0.85f);
-    }
-    else
-    {
-      bool canAfford = WearableManager.Balance >= def.price;
-      priceTmp.text = $"\u2666 {def.price:N0}";
-      priceTmp.color = canAfford ? new Color(1f, 0.85f, 0.35f) : new Color(0.5f, 0.35f, 0.25f);
-    }
-
-    // Tap to select → preview on catchy
-    var itemId = def.id;
-    btn.onClick.AddListener(() => OnShopItemSelected(itemId));
+    StyleProduct(cardBg,def.displayName,def.price,owned,equipped,selected,def.id);
+    int icon = def.id == "sunglasses" ? 4 : def.id == "eyepatch" ? 5 : 6;
+    Art(card.transform,"Accessory",pageSkin.Item(icon),.2f,.065f,.6f,.46f);
   }
 
   // ─── Item Selection ─────────────────────────────────────────────────
@@ -3079,18 +2747,16 @@ public partial class UIManager : MonoBehaviour
     for (int i = shopActionArea.transform.childCount - 1; i >= 0; i--)
       Destroy(shopActionArea.transform.GetChild(i).gameObject);
 
+    bool wearables = shopActiveTab == "wearables";
+    var action = (RectTransform)shopActionArea.transform;
+    action.anchorMin = new Vector2(.08f,wearables ? .16f : .035f);
+    action.anchorMax = new Vector2(.92f,wearables ? .26f : .115f);
+    var scroll = (RectTransform)shopGridContainer.parent.parent;
+    scroll.anchorMin = new Vector2(.05f,wearables ? .27f : .14f);
     if (shopSelectedId == null)
     {
-      TextMeshProUGUI hintTmp = new GameObject("Hint", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
-      hintTmp.transform.SetParent(shopActionArea.transform, false);
-      RectTransform hintR = hintTmp.GetComponent<RectTransform>();
-      hintR.anchorMin = Vector2.zero; hintR.anchorMax = Vector2.one;
-      hintR.offsetMin = Vector2.zero; hintR.offsetMax = Vector2.zero;
-      hintTmp.text = "TAP AN ITEM TO PREVIEW";
-      hintTmp.fontSize = 26;
-      hintTmp.fontStyle = FontStyles.Italic;
-      hintTmp.alignment = TextAlignmentOptions.Center;
-      hintTmp.color = new Color(0.45f, 0.45f, 0.55f);
+      Art(shopActionArea.transform,"Hint plate",pageDark,.04f,.06f,.92f,.88f).pixelsPerUnitMultiplier = 2;
+      MenuLabel(shopActionArea.transform,"Tap an item to preview",36,.1f,.1f,.8f,.8f);
       return;
     }
 
@@ -3200,14 +2866,17 @@ public partial class UIManager : MonoBehaviour
     }
 
     btnBg.color = actionColor;
-    CrystalButtonStyle.Apply(btnGo, actionColor);
+    StylePageButton(btnBg,btn.interactable ? pageGreen : pageDark);
+    btnTmp.font = menuFont;
+    btnTmp.fontSize = 38;
+    btnTmp.color = Color.white;
   }
 
   void RefreshShopAfterAction(string keepSelectedId)
   {
     shopSelectedId = keepSelectedId;
     if (shopBalanceText != null)
-      shopBalanceText.text = $"\u2666 {WearableManager.Balance:N0}";
+      shopBalanceText.text = WearableManager.Balance.ToString("N0");
     if (shopActiveTab == "wearables")
       ApplyShopPreviewWearables(null);
     else
@@ -3229,20 +2898,7 @@ public partial class UIManager : MonoBehaviour
     btn.transition = Selectable.Transition.None;
 
     bool active = string.Equals(shopActiveTab, tabId, System.StringComparison.OrdinalIgnoreCase);
-    bg.color = active
-        ? new Color(0.20f, 0.42f, 0.80f, 0.95f)
-        : new Color(0.14f, 0.15f, 0.22f, 0.75f);
-
-    TextMeshProUGUI tmp = new GameObject("Label", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
-    tmp.transform.SetParent(go.transform, false);
-    RectTransform lblR = tmp.GetComponent<RectTransform>();
-    lblR.anchorMin = Vector2.zero; lblR.anchorMax = Vector2.one;
-    lblR.offsetMin = Vector2.zero; lblR.offsetMax = Vector2.zero;
-    tmp.text = label.ToUpperInvariant();
-    tmp.fontSize = 36;
-    tmp.fontStyle = active ? FontStyles.Bold : FontStyles.Normal;
-    tmp.alignment = TextAlignmentOptions.Center;
-    tmp.color = active ? Color.white : new Color(0.64f, 0.68f, 0.78f);
+    StyleTab(bg,label,active);
 
     var capturedTab = tabId;
     btn.onClick.AddListener(() => OnShopTabSelected(capturedTab));
@@ -3287,99 +2943,15 @@ public partial class UIManager : MonoBehaviour
 
     Image cardBg = card.GetComponent<Image>();
 
-    // Set the entire tile to the skin color
-    if (skin.type == SkinManager.SkinType.PrefabMaterial)
+    StyleProduct(cardBg,skin.displayName,skin.price,owned,equipped,selected,skin.id);
+    var sample = Art(card.transform,"Swatch",CreateUiRoundedSprite(),.26f,.14f,.48f,.30f);
+    sample.color = skin.id == "default" ? Color.white : skin.primaryColor;
+    if (shopSkinTileRenderTextures.TryGetValue(skin.id,out var texture))
     {
-      cardBg.color = skin.primaryColor;
-      if (shopSkinTileRenderTextures.TryGetValue(skin.id, out RenderTexture texture))
-      {
-        GameObject rawGo = new GameObject(
-            "MaterialPreview", typeof(RectTransform), typeof(CanvasRenderer), typeof(RawImage));
-        rawGo.transform.SetParent(card.transform, false);
-        RectTransform rawR = rawGo.GetComponent<RectTransform>();
-        rawR.anchorMin = Vector2.zero;
-        rawR.anchorMax = Vector2.one;
-        rawR.offsetMin = Vector2.zero;
-        rawR.offsetMax = Vector2.zero;
-        rawGo.GetComponent<RawImage>().texture = texture;
-        rawGo.GetComponent<RawImage>().raycastTarget = false;
-      }
-    }
-    else if (skin.type == SkinManager.SkinType.MaterialResource)
-    {
-      cardBg.color = skin.primaryColor;
-    }
-    else if (skin.type == SkinManager.SkinType.Camo)
-    {
-      // Solid green for camo
-      cardBg.color = skin.primaryColor;
-    }
-    else if (skin.id == "default")
-    {
-      cardBg.color = Color.white;
-    }
-    else
-    {
-      // Solid color skin — fill the whole tile
-      cardBg.color = skin.primaryColor;
-    }
-
-    // Selected border glow
-    if (selected)
-    {
-      GameObject glow = new GameObject("SelectGlow", typeof(RectTransform));
-      glow.transform.SetParent(card.transform, false);
-      RectTransform glowR = glow.GetComponent<RectTransform>();
-      glowR.anchorMin = Vector2.zero; glowR.anchorMax = Vector2.one;
-      glowR.offsetMin = new Vector2(-4f, -4f); glowR.offsetMax = new Vector2(4f, 4f);
-      Image glowImg = glow.AddComponent<Image>();
-      glowImg.color = new Color(1f, 1f, 1f, 0.5f);
-      glowImg.raycastTarget = false;
-      glow.transform.SetAsFirstSibling();
-    }
-
-    Button cardBtn = card.GetComponent<Button>();
-    cardBtn.targetGraphic = cardBg;
-    cardBtn.transition = Selectable.Transition.None;
-    var skinId = skin.id;
-    cardBtn.onClick.AddListener(() => OnShopItemSelected(skinId));
-
-    // Name + price label overlaid at the bottom
-    TextMeshProUGUI nameTmp = new GameObject("Name", typeof(RectTransform)).AddComponent<TextMeshProUGUI>();
-    nameTmp.transform.SetParent(card.transform, false);
-    RectTransform nameR = nameTmp.GetComponent<RectTransform>();
-    nameR.anchorMin = new Vector2(0.05f, 0.02f);
-    nameR.anchorMax = new Vector2(0.95f, 0.40f);
-    nameR.offsetMin = Vector2.zero;
-    nameR.offsetMax = Vector2.zero;
-    nameTmp.raycastTarget = false;
-    nameTmp.alignment = TextAlignmentOptions.Center;
-    nameTmp.fontSize = 20;
-    nameTmp.fontStyle = FontStyles.Bold;
-    // Use dark text on light backgrounds, light text on dark backgrounds
-    bool isLightBg = (cardBg.color.r + cardBg.color.g + cardBg.color.b) / 3f > 0.5f;
-    Color textColor = isLightBg ? new Color(0.1f, 0.1f, 0.15f) : Color.white;
-
-    string displayName = skin.displayName.ToUpperInvariant();
-    if (equipped)
-    {
-      nameTmp.text = $"{displayName}\n<size=16>(EQUIPPED)</size>";
-      nameTmp.color = isLightBg ? new Color(0.05f, 0.3f, 0.05f) : new Color(0.5f, 1f, 0.7f);
-    }
-    else if (skin.price == 0)
-    {
-      nameTmp.text = displayName;
-      nameTmp.color = textColor;
-    }
-    else if (owned)
-    {
-      nameTmp.text = $"{displayName}\n<size=16>(OWNED)</size>";
-      nameTmp.color = isLightBg ? new Color(0.1f, 0.35f, 0.15f) : new Color(0.5f, 0.75f, 0.55f);
-    }
-    else
-    {
-      nameTmp.text = $"{displayName}\n<size=16>\u2666 {skin.price:N0}</size>";
-      nameTmp.color = textColor;
+      sample.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+      var raw = MenuRegion(sample.transform,"Material",0,0,1,1).gameObject.AddComponent<RawImage>();
+      raw.texture = texture;
+      raw.raycastTarget = false;
     }
   }
 
@@ -3581,7 +3153,6 @@ public partial class UIManager : MonoBehaviour
   }
 
   // Builds the cooldown panel: streak / day / today's score / countdown.
-  // Layout mirrors the help panel so the visual feel is consistent.
   void EnsureDailyCooldownPanel()
   {
     if (dailyCooldownPanel != null) return;
@@ -3589,61 +3160,19 @@ public partial class UIManager : MonoBehaviour
     if (hudCanvas == null) return;
 
     GameObject panel = BuildFullScreenPanel("DailyCooldownPanel (auto)", new Color(0.05f, 0.07f, 0.10f, 0.97f), out Transform contentParent);
-    AddPanelTitle(contentParent, "DAILY DONE", new Color(0.55f, 0.85f, 0.55f), 100f);
-
-    // "Day 217" subtitle.
-    dailyCooldownDayTmp = AddCooldownLine(contentParent, "DayTmp",
-        anchoredY: -260f, fontSizeMin: 28f, fontSizeMax: 44f,
-        color: new Color(0.85f, 0.85f, 0.9f), bold: false);
-
-    // Big streak number — the hero element of this screen.
-    dailyCooldownStreakTmp = AddCooldownLine(contentParent, "StreakTmp",
-        anchoredY: -360f, fontSizeMin: 48f, fontSizeMax: 96f,
-        color: new Color(1f, 0.85f, 0.35f), bold: true);
-
-    // Today's score and best streak — two smaller secondary lines.
-    dailyCooldownScoreTmp = AddCooldownLine(contentParent, "ScoreTmp",
-        anchoredY: -490f, fontSizeMin: 24f, fontSizeMax: 40f,
-        color: Color.white, bold: false);
-    dailyCooldownBestTmp = AddCooldownLine(contentParent, "BestTmp",
-        anchoredY: -550f, fontSizeMin: 22f, fontSizeMax: 36f,
-        color: new Color(0.7f, 0.7f, 0.75f), bold: false);
-
-    // Live countdown to next reset — UPDATED EVERY FRAME by TickDailyCooldown.
-    dailyCooldownTimerTmp = AddCooldownLine(contentParent, "TimerTmp",
-        anchoredY: -680f, fontSizeMin: 24f, fontSizeMax: 40f,
-        color: new Color(0.6f, 0.85f, 1f), bold: true);
-
-    BuildPanelButton(contentParent, "BackButton", "Back",
-        new Color(0.35f, 0.35f, 0.40f), new Vector2(0f, 80f), new Vector2(280f, 90f),
-        OnDailyCooldownBackClicked);
+    BuildTopBarBackArrow(contentParent,"DAILY",OnDailyCooldownBackClicked);
+    Art(contentParent,"Calendar",pageSkin.Slice(false,132,242,56,57),.32f,.15f,.36f,.2f);
+    var card = Art(contentParent,"Results",pageGold,.045f,.37f,.91f,.36f).transform;
+    dailyCooldownDayTmp = MenuLabel(card,"",42,.1f,.12f,.8f,.12f);
+    dailyCooldownStreakTmp = MenuLabel(card,"",82,.1f,.24f,.8f,.2f);
+    dailyCooldownStreakTmp.color = PageGold;
+    dailyCooldownScoreTmp = MenuLabel(card,"",42,.1f,.46f,.8f,.12f);
+    dailyCooldownBestTmp = MenuLabel(card,"",36,.1f,.58f,.8f,.1f);
+    dailyCooldownTimerTmp = MenuLabel(card,"",36,.1f,.71f,.8f,.12f);
+    dailyCooldownTimerTmp.color = Color.cyan;
 
     dailyCooldownPanel = panel;
     dailyCooldownPanel.SetActive(false);
-  }
-
-  // Helper for the cooldown panel: stretches a TMP line full-width with side
-  // margins, anchored from the top edge of the panel.
-  TextMeshProUGUI AddCooldownLine(Transform parent, string name, float anchoredY,
-      float fontSizeMin, float fontSizeMax, Color color, bool bold)
-  {
-    GameObject go = new GameObject(name, typeof(RectTransform));
-    go.transform.SetParent(parent, false);
-    RectTransform rt = go.GetComponent<RectTransform>();
-    rt.anchorMin = new Vector2(0f, 1f);
-    rt.anchorMax = new Vector2(1f, 1f);
-    rt.pivot = new Vector2(0.5f, 1f);
-    rt.sizeDelta = new Vector2(-120f, fontSizeMax * 1.4f);
-    rt.anchoredPosition = new Vector2(0f, anchoredY);
-    TextMeshProUGUI tmp = go.AddComponent<TextMeshProUGUI>();
-    tmp.alignment = TextAlignmentOptions.Center;
-    tmp.color = color;
-    if (bold) tmp.fontStyle = FontStyles.Bold;
-    tmp.enableAutoSizing = true;
-    tmp.fontSizeMin = fontSizeMin;
-    tmp.fontSizeMax = fontSizeMax;
-    tmp.enableWordWrapping = false;
-    return tmp;
   }
 
   // Pulls the latest values from DailyChallenge into the cooldown panel TMPs.
@@ -3667,8 +3196,8 @@ public partial class UIManager : MonoBehaviour
     if (dailyCooldownScoreTmp != null)
     {
       int last = DailyChallenge.LastScore;
-      dailyCooldownScoreTmp.text = last > 0
-          ? "Today's Score: " + last
+      dailyCooldownScoreTmp.text = DailyChallenge.HasCompletedToday
+          ? "Today's Score: " + last.ToString("N0")
           : "Today: not finished";
     }
     if (dailyCooldownBestTmp != null)
@@ -3927,10 +3456,12 @@ public partial class UIManager : MonoBehaviour
     bool isNewHighScore = finalScore > highScoreAtRoundStart && finalScore > 0;
 
     CreditGameOverProgress(finalScore);
+    bool daily = GameState.Mode == GameState.GameMode.Daily;
+    if (daily) DailyChallenge.RecordCompletion(finalScore);
 
     if (gameOverTitleTmp != null)
     {
-      gameOverTitleTmp.text = GameState.Mode == GameState.GameMode.Endless ? "Endless Results" : "Game Over";
+      gameOverTitleTmp.text = daily ? "Daily Results" : GameState.Mode == GameState.GameMode.Endless ? "Endless Results" : "Game Over";
       gameOverTitleTmp.color = Color.white;
     }
     if (gameOverNewHighScoreGo != null)
@@ -3939,12 +3470,13 @@ public partial class UIManager : MonoBehaviour
     }
     if (gameOverDailySubtitleTmp != null)
     {
-      gameOverDailySubtitleTmp.gameObject.SetActive(false);
+      gameOverDailySubtitleTmp.gameObject.SetActive(daily);
+      if (daily) gameOverDailySubtitleTmp.text = $"Daily streak: {DailyChallenge.CurrentStreak}";
     }
 
     if (restartButton != null)
     {
-      restartButton.gameObject.SetActive(true);
+      restartButton.gameObject.SetActive(!daily);
     }
 
     // Populate the breakdown BEFORE fading in so layout is settled when the panel appears.
@@ -4829,7 +4361,7 @@ public partial class UIManager : MonoBehaviour
     settingsStackRect.anchorMin = new Vector2(0.5f, 0.5f);
     settingsStackRect.anchorMax = new Vector2(0.5f, 0.5f);
     settingsStackRect.pivot = new Vector2(0.5f, 0.5f);
-    settingsStackRect.anchoredPosition = new Vector2(0f, -10f);
+    settingsStackRect.anchoredPosition = new Vector2(0f, -80f);
     settingsStackRect.sizeDelta =
         new Vector2(SettingsContentWidth, IAPManager.RemoveAdsPurchaseEnabled ? 700f : 560f);
     VerticalLayoutGroup vlg = stackGo.GetComponent<VerticalLayoutGroup>();
@@ -4857,7 +4389,12 @@ public partial class UIManager : MonoBehaviour
     RefreshPrivacySettingsRow();
 
     BuildTopBarBackArrow(contentParent, "SETTINGS", OnSettingsBackClicked);
+    vlg.spacing = 32;
 
+    Art(contentParent,"Settings crest",pageSkin.Item(8),.34f,.135f,.32f,.18f);
+    settingsStackRect.gameObject.AddComponent<MenuGridFit>();
+    foreach (var label in stackGo.GetComponentsInChildren<TextMeshProUGUI>(true))
+      label.font = menuFont;
     settingsPanel = panel;
     settingsPanel.SetActive(false);
   }
@@ -4880,13 +4417,14 @@ public partial class UIManager : MonoBehaviour
     rowLayout.preferredHeight = SettingsRowHeight;
 
     Image background = row.GetComponent<Image>();
-    background.sprite = CreateUiRoundedSprite();
     background.type = Image.Type.Sliced;
-    background.color = new Color(0.08f, 0.11f, 0.16f, 0.88f);
+    background.sprite = pageDark;
+    background.pixelsPerUnitMultiplier = 2.5f;
+    background.color = Color.white;
     background.raycastTarget = false;
 
     layout = row.GetComponent<HorizontalLayoutGroup>();
-    layout.padding = new RectOffset(32, 32, 8, 8);
+    layout.padding = new RectOffset(58, 58, 22, 22);
     layout.childAlignment = TextAnchor.MiddleCenter;
     layout.spacing = 24f;
     layout.childControlWidth = true;
@@ -4922,7 +4460,7 @@ public partial class UIManager : MonoBehaviour
         typeof(RectTransform), typeof(Slider), typeof(LayoutElement));
     sliderGo.transform.SetParent(row.transform, false);
     LayoutElement sliderLe = sliderGo.GetComponent<LayoutElement>();
-    sliderLe.preferredWidth = 460f;
+    sliderLe.preferredWidth = 420f;
     sliderLe.preferredHeight = 64f;
     RectTransform sliderRect = sliderGo.GetComponent<RectTransform>();
     sliderRect.sizeDelta = new Vector2(460f, 64f);
@@ -4975,11 +4513,10 @@ public partial class UIManager : MonoBehaviour
     GameObject handleGo = new GameObject("Handle", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
     handleGo.transform.SetParent(handleArea.transform, false);
     RectTransform handleRect = handleGo.GetComponent<RectTransform>();
-    handleRect.sizeDelta = new Vector2(52f, 52f);
+    handleRect.sizeDelta = new Vector2(78f, 0);
     Image handleImg = handleGo.GetComponent<Image>();
-    handleImg.sprite = sliderTrackSprite;
-    handleImg.type = Image.Type.Sliced;
-    handleImg.color = new Color(1f, 0.93f, 0.62f);
+    handleImg.sprite = pageGem;
+    handleImg.preserveAspect = true;
     Shadow handleShadow = handleGo.AddComponent<Shadow>();
     handleShadow.effectColor = new Color(0f, 0f, 0f, 0.35f);
     handleShadow.effectDistance = new Vector2(0f, -3f);
@@ -5127,25 +4664,16 @@ public partial class UIManager : MonoBehaviour
     System.Action apply = () =>
     {
       lblTmp.text = current ? "ON" : "OFF";
-      bg.color = current ? new Color(0.20f, 0.55f, 0.30f) : new Color(0.45f, 0.20f, 0.20f);
+      StylePageButton(bg,current ? pageGreen : pageRed);
     };
     apply();
-
-    Button btn = btnGo.GetComponent<Button>();
-    btn.targetGraphic = bg;
-    btn.onClick.AddListener(() =>
+    btnGo.GetComponent<Button>().onClick.AddListener(() =>
     {
       current = !current;
       onChange?.Invoke(current);
       apply();
-      // Re-apply crystal style with updated color.
-      Color c = current ? new Color(0.20f, 0.55f, 0.30f) : new Color(0.45f, 0.20f, 0.20f);
-      CrystalButtonStyle.Apply(btnGo, c);
     });
 
-    // Initial crystal styling.
-    Color initColor = initial ? new Color(0.20f, 0.55f, 0.30f) : new Color(0.45f, 0.20f, 0.20f);
-    CrystalButtonStyle.Apply(btnGo, initColor);
   }
 
   void BuildPrivacySettingsRow(Transform parent)
@@ -5255,7 +4783,7 @@ public partial class UIManager : MonoBehaviour
     btn.targetGraphic = bg;
     btn.onClick.AddListener(onClick);
 
-    CrystalButtonStyle.Apply(btnGo, btnColor);
+    StylePageButton(bg,pagePurple);
     return row;
   }
 
