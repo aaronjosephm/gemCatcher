@@ -284,6 +284,17 @@ public static class LevelManager
     /// <summary>
     /// Records a score for the given level. Updates best if higher.
     /// </summary>
+    public static int GetMastery(LevelId id) => Mathf.Clamp(PlayerPrefs.GetInt("Mastery." + id, 0), 0, 3);
+
+    public static void RecordMastery(LevelId id, int stars)
+    {
+        if (GameState.IsTutorial || GameState.Mode != GameState.GameMode.Rush) return;
+        stars = Mathf.Clamp(stars, 0, 3);
+        if (stars <= GetMastery(id)) return;
+        PlayerPrefs.SetInt("Mastery." + id, stars);
+        PlayerPrefs.Save();
+    }
+
     public static void RecordLevelScore(LevelId id, int score)
     {
         int current = GetLevelBestScore(id);
