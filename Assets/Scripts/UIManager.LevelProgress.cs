@@ -99,7 +99,8 @@ public partial class UIManager
         CompletionText(card, LevelManager.CurrentConfig.displayName, 32f,
             mutedInk, 169f, 48f);
         CompletionText(card, $"{GemCatcher.Score:N0}", 88f, ink, 70f, 110f);
-        CompletionText(card, $"MASTERY: {RoundManager.Instance.MasteryStars}/3 STARS  |  BEST: {LevelManager.GetMastery(LevelManager.SelectedLevel)}/3", 23f, mutedInk, 0f, 34f);
+        BuildMasteryStars(card, RoundManager.Instance.MasteryStars, 0f);
+        CompletionText(card, $"BEST: {LevelManager.GetMastery(LevelManager.SelectedLevel)}/3", 19f, mutedInk, -32f, 22f);
         Image divider = ProgressImage("Divider", card, new Color(0.43f, 0.27f, 0.08f, 0.18f));
         divider.rectTransform.anchorMin = new Vector2(0.16f, 0.5f);
         divider.rectTransform.anchorMax = new Vector2(0.84f, 0.5f);
@@ -152,6 +153,68 @@ public partial class UIManager
                 GameState.SkipMainMenuOnLoad = destination.HasValue;
                 Time.timeScale = 1f;
             });
+    }
+
+    private static Sprite masteryStarSprite;
+
+    static void BuildMasteryStars(Transform parent, int earned, float y)
+    {
+        if (masteryStarSprite == null)
+        {
+            const int size = 128;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            texture.hideFlags = HideFlags.DontSave;
+            texture.filterMode = FilterMode.Bilinear;
+            texture.wrapMode = TextureWrapMode.Clamp;
+            var vertices = new Vector2[10];
+            for (int i = 0; i < 10; i++)
+            {
+                float angle = Mathf.PI * 0.5f + i * Mathf.PI / 5f;
+                float radius = i % 2 == 0 ? 60f : 27f;
+                vertices[i] = new Vector2(64f + Mathf.Cos(angle) * radius, 64f + Mathf.Sin(angle) * radius);
+            }
+            var pixels = new Color[size * size];
+            for (int py = 0; py < size; py++)
+                for (int px = 0; px < size; px++)
+                {
+                    int coverage = 0;
+                    for (int sy = 0; sy < 2; sy++)
+                        for (int sx = 0; sx < 2; sx++)
+                        {
+                            float x = px + (sx + 0.5f) / 2f;
+                            float yy = py + (sy + 0.5f) / 2f;
+                            bool inside = false;
+                            for (int i = 0, j = 9; i < 10; j = i++)
+                            {
+                                Vector2 a = vertices[i], b = vertices[j];
+                                if ((a.y > yy) != (b.y > yy) &&
+                                    x < (b.x - a.x) * (yy - a.y) / (b.y - a.y) + a.x)
+                                    inside = !inside;
+                            }
+                            if (inside) coverage++;
+                        }
+                    pixels[py * size + px] = new Color(1f, 1f, 1f, coverage / 4f);
+                }
+            texture.SetPixels(pixels);
+            texture.Apply(false, true);
+            masteryStarSprite = Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(0.5f, 0.5f));
+            masteryStarSprite.hideFlags = HideFlags.DontSave;
+        }
+        for (int i = 0; i < 3; i++)
+        {
+            bool filled = i < earned;
+            Image star = ProgressImage("MasteryStar" + (i + 1), parent,
+                filled ? new Color(1f, 0.96f, 0.58f) : new Color(0.48f, 0.36f, 0.19f));
+            star.sprite = masteryStarSprite;
+            star.preserveAspect = true;
+            RectTransform rect = star.rectTransform;
+            rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = new Vector2(44f, 44f);
+            rect.anchoredPosition = new Vector2((i - 1) * 54f, y);
+            Outline outline = star.gameObject.AddComponent<Outline>();
+            outline.effectColor = new Color(0.35f, 0.19f, 0.04f, 0.95f);
+            outline.effectDistance = new Vector2(2f, -2f);
+        }
     }
 
     static Sprite CompletionRoundedSprite()
