@@ -1731,7 +1731,7 @@ public partial class UIManager : MonoBehaviour
     RectTransform anchorRect = anchor.GetComponent<RectTransform>();
     // Title fills the top 55% of the screen. The image is portrait (1024×1536)
     // and AspectRatioFitter keeps exact proportions within this zone.
-    anchorRect.anchorMin = new Vector2(0f, 0.45f);
+    anchorRect.anchorMin = new Vector2(0f, 0.61f);
     anchorRect.anchorMax = new Vector2(1f, 1f);
     anchorRect.pivot = new Vector2(0.5f, 1f);
     anchorRect.sizeDelta = Vector2.zero;
@@ -1753,41 +1753,7 @@ public partial class UIManager : MonoBehaviour
 
     // Title is static — no pulse animation.
 
-    // Centered button stack — pushed lower to make room for title.
-    GameObject stackGo = new GameObject("ButtonStack",
-        typeof(RectTransform), typeof(VerticalLayoutGroup));
-    stackGo.transform.SetParent(contentParent, false);
-    RectTransform stackRect = stackGo.GetComponent<RectTransform>();
-    stackRect.anchorMin = new Vector2(0.5f, 0.5f);
-    stackRect.anchorMax = new Vector2(0.5f, 0.5f);
-    stackRect.pivot = new Vector2(0.5f, 0.5f);
-    stackRect.anchoredPosition = new Vector2(0f, -250f);
-    stackRect.sizeDelta =
-        new Vector2(620f, IAPManager.RemoveAdsPurchaseEnabled ? 720f : 620f);
-    VerticalLayoutGroup vlg = stackGo.GetComponent<VerticalLayoutGroup>();
-    vlg.childAlignment = TextAnchor.MiddleCenter;
-    vlg.spacing = 26f;
-    vlg.childControlWidth = false;
-    vlg.childControlHeight = false;
-    vlg.childForceExpandWidth = false;
-    vlg.childForceExpandHeight = false;
-
-    BuildImageMenuButton(stackGo.transform, "PlayButton", "Play", "UI/PlayButton",
-        new Color(0.20f, 0.60f, 0.35f), OnPlayClicked);
-    BuildImageMenuButton(stackGo.transform, "EndlessButton", "Endless", "UI/EndlessButton", new Color(0.85f, 0.15f, 0.25f), OnEndlessClicked);
-    BuildImageMenuButton(stackGo.transform, "LevelsButton", "Levels", "UI/LevelsButton",
-        new Color(0.15f, 0.45f, 0.65f), OnLevelsClicked);
-    BuildImageMenuButton(stackGo.transform, "ShopButton", "Shop", "UI/ShopButton",
-        new Color(0.55f, 0.25f, 0.55f), OnShopClicked);
-    BuildImageMenuButton(stackGo.transform, "SettingsButton", "Settings", "UI/SettingsButton",
-        new Color(0.20f, 0.22f, 0.28f), OnSettingsButtonClicked);
-    if (IAPManager.RemoveAdsPurchaseEnabled)
-    {
-      removeAdsMenuButton = BuildImageMenuButton(
-          stackGo.transform, "RemoveAdsButton", "Remove Ads - $2", "UI/RemoveAdsButton",
-          new Color(0.75f, 0.55f, 0.15f), OnRemoveAdsClicked);
-      RefreshRemoveAdsButton();
-    }
+    BuildRedesignedMenuControls(contentParent);
 
     // High Score — per-level, below buttons.
     {
@@ -1817,7 +1783,7 @@ public partial class UIManager : MonoBehaviour
       GameObject totalGo = new GameObject("TotalPoints", typeof(RectTransform));
       totalGo.transform.SetParent(contentParent, false);
       RectTransform totalRect = totalGo.GetComponent<RectTransform>();
-      totalRect.anchorMin = new Vector2(0.5f, 0.05f);
+      totalRect.anchorMin = new Vector2(0.5f, 0.965f);
       totalRect.anchorMax = new Vector2(0.5f, 0.05f);
       totalRect.pivot = new Vector2(0.5f, 0.5f);
       totalRect.anchoredPosition = Vector2.zero;
