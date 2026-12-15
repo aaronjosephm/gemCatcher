@@ -99,7 +99,7 @@ public partial class UIManager
         CompletionText(card, LevelManager.CurrentConfig.displayName, 32f,
             mutedInk, 169f, 48f);
         CompletionText(card, $"{GemCatcher.Score:N0}", 88f, ink, 70f, 110f);
-        CompletionText(card, "POINTS COLLECTED", 23f, mutedInk, 0f, 34f);
+        CompletionText(card, $"MASTERY: {RoundManager.Instance.MasteryStars}/3 STARS  |  BEST: {LevelManager.GetMastery(LevelManager.SelectedLevel)}/3", 23f, mutedInk, 0f, 34f);
         Image divider = ProgressImage("Divider", card, new Color(0.43f, 0.27f, 0.08f, 0.18f));
         divider.rectTransform.anchorMin = new Vector2(0.16f, 0.5f);
         divider.rectTransform.anchorMax = new Vector2(0.84f, 0.5f);

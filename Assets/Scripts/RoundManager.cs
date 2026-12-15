@@ -42,6 +42,8 @@ public class RoundManager : MonoBehaviour
     public bool IsGameOver { get; private set; }
     public bool IsContinuePending { get; private set; }
     public bool HasCompletedLevel { get; private set; }
+    public int LivesLostThisRun { get; private set; }
+    public int MasteryStars => !HasCompletedLevel ? 0 : hasUsedRewardedContinue ? 1 : LivesLostThisRun == 0 ? 3 : Lives >= 2 ? 2 : 1;
     public bool HasReachedLevelGoal => GameState.Mode == GameState.GameMode.Rush
         && !GameState.IsTutorial && Score >= LevelManager.GetFinishLineScore();
     private bool hasPresentedContinueOffer;
@@ -159,6 +161,7 @@ public class RoundManager : MonoBehaviour
         if (!HasReachedLevelGoal || HasCompletedLevel || IsGameOver
             || !GameState.IsPlaying || Time.timeScale <= 0f) return false;
         HasCompletedLevel = true;
+        LevelManager.RecordMastery(LevelManager.SelectedLevel, MasteryStars);
         Time.timeScale = 0f;
         return true;
     }
@@ -250,6 +253,7 @@ public class RoundManager : MonoBehaviour
     public void ResetScore()
     {
         HasCompletedLevel = false;
+        LivesLostThisRun = 0;
         Score = 0;
         CatchesByGemName.Clear();
         ResetContinueState();
@@ -273,6 +277,7 @@ public class RoundManager : MonoBehaviour
 
         int previousLives = Lives;
         Lives = Mathf.Clamp(Lives + delta, 0, EffectiveMaxLives);
+        LivesLostThisRun += Mathf.Max(0, previousLives - Lives);
         OnLivesChanged?.Invoke(Lives);
 
         if (Lives <= 0 && previousLives > 0 && !IsGameOver)
