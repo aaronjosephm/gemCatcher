@@ -1,44 +1,45 @@
 using UnityEngine;
-using UnityEngine.UI;
-using TMPro;
 
-public static class GemMenuSkin
+// Coordinates in quarter-resolution artboard units, measured from the top.
+public sealed class GemMenuSkin : MonoBehaviour
 {
-    public static bool Apply(Button button, string skin, string icon, string label)
+    Texture2D icons, frames;
+
+    public Sprite Slice(bool frame, int x, int y, int w, int h, int cap = 0)
     {
-        var texture = Resources.Load<Texture2D>("UI/MenuKit/"+skin);
-        if (!texture) return false;
-        var image = button.GetComponent<Image>();
-        if (!image) return false;
-        float border = Mathf.Min(texture.width,texture.height)*.24f;
-        image.sprite = Sprite.Create(texture,new Rect(0,0,texture.width,texture.height),
-            new Vector2(.5f,.5f),100,0,SpriteMeshType.FullRect,new Vector4(border,border,border,border));
-        image.type=Image.Type.Sliced;
-        image.preserveAspect=false;
-        image.color=Color.white;
-        foreach (Transform child in button.transform)
-            child.gameObject.SetActive(false);
-        var iconTexture=Resources.Load<Texture2D>("UI/MenuKit/"+icon);
-        if(iconTexture)
+        if (!icons) icons = Resources.Load<Texture2D>("UI/MenuKit/Icons");
+        if (!frames) frames = Resources.Load<Texture2D>("UI/MenuKit/Frames");
+        var sheet = frame ? frames : icons;
+        float scale = sheet.width / 256f;
+        var rect = new Rect(x * scale, (384-y-h) * scale, w * scale, h * scale);
+        float edge = cap * scale;
+        float rim = Mathf.Min(cap, 9) * scale;
+        var sprite = Sprite.Create(sheet, rect, Vector2.one * .5f, 100, 0,
+            SpriteMeshType.FullRect, new Vector4(edge,rim,edge,rim));
+        sprites.Add(sprite);
+        return sprite;
+    }
+
+    readonly System.Collections.Generic.List<Sprite> sprites = new();
+    Texture2D lightTexture;
+    public Sprite CreateLight()
+    {
+        lightTexture = new Texture2D(64,64,TextureFormat.RGBA32,false);
+        for(int y=0;y<64;y++)
+        for(int x=0;x<64;x++)
         {
-            var go=new GameObject("Icon",typeof(RectTransform),typeof(Image));
-            go.transform.SetParent(button.transform,false);
-            var rect=go.GetComponent<RectTransform>();
-            rect.anchorMin=new Vector2(.06f,.15f); rect.anchorMax=new Vector2(.30f,.85f);
-            rect.offsetMin=rect.offsetMax=Vector2.zero;
-            var graphic=go.GetComponent<Image>();
-            graphic.sprite=Sprite.Create(iconTexture,new Rect(0,0,iconTexture.width,iconTexture.height),new Vector2(.5f,.5f));
-            graphic.preserveAspect=true; graphic.raycastTarget=false;
+            float radius = new Vector2(x-31.5f,y-31.5f).magnitude/32;
+            lightTexture.SetPixel(x,y,new Color(1,1,1,Mathf.Pow(Mathf.Clamp01(1-radius),2)));
         }
-        var textGo=new GameObject("Label",typeof(RectTransform),typeof(TextMeshProUGUI));
-        textGo.transform.SetParent(button.transform,false);
-        var r=textGo.GetComponent<RectTransform>();
-        r.anchorMin=new Vector2(iconTexture?.32f:.08f,.12f); r.anchorMax=new Vector2(.94f,.88f);
-        r.offsetMin=r.offsetMax=Vector2.zero;
-        var tmp=textGo.GetComponent<TextMeshProUGUI>();
-        tmp.text=label; tmp.fontStyle=FontStyles.Bold; tmp.color=Color.white;
-        tmp.alignment=TextAlignmentOptions.Center; tmp.enableAutoSizing=true;
-        tmp.fontSizeMin=12; tmp.fontSizeMax=48; tmp.raycastTarget=false;
-        return true;
+        lightTexture.Apply(false,true);
+        var sprite = Sprite.Create(lightTexture,new Rect(0,0,64,64),Vector2.one*.5f);
+        sprites.Add(sprite);
+        return sprite;
+    }
+
+    void OnDestroy()
+    {
+        Destroy(lightTexture);
+        foreach (var sprite in sprites) Destroy(sprite);
     }
 }

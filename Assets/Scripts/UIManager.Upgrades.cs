@@ -21,7 +21,9 @@ public partial class UIManager
         go.GetComponent<Button>().onClick.AddListener(OpenUpgradePanel);
     }
 
-    void OpenUpgradePanel()
+    void OpenUpgradePanel() => OpenUpgradePanel(false);
+
+    void OpenUpgradePanel(bool fromMenu)
     {
         if (upgradePanel != null) Destroy(upgradePanel);
         upgradePanel = BuildFullScreenPanel("Upgrades", new Color(0.05f, 0.07f, 0.10f, 1f), out Transform content);
@@ -30,6 +32,11 @@ public partial class UIManager
             upgradePanel.SetActive(false);
             Destroy(upgradePanel);
             upgradePanel = null;
+            if (fromMenu)
+            {
+                ShowMainMenu();
+                return;
+            }
             if (shopBalanceText != null) shopBalanceText.text = $"\u2666 {WearableManager.Balance:N0}";
             RefreshShopGrid();
             RefreshShopActionBar();
@@ -51,7 +58,7 @@ public partial class UIManager
             upgradeButtons[i] = button;
         }
         RefreshUpgradePanel();
-        FadePanel(shopPanel, false);
+        FadePanel(fromMenu ? mainMenuPanel : shopPanel, false);
         FadePanel(upgradePanel, true);
     }
 

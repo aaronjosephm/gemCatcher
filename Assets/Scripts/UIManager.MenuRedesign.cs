@@ -2,103 +2,194 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.Events;
 using TMPro;
+using Effect = MenuTileMotion.Effect;
 
 public partial class UIManager
 {
-    RectTransform MenuRegion(Transform parent, string name, float x0, float y0, float x1, float y1)
+    TextMeshProUGUI menuBalance, menuWorld, menuStars, menuCompleted;
+    RawImage menuPreview;
+    Image[] worldSegments;
+    TMP_FontAsset menuFont;
+    Sprite softLight;
+
+    // Normalized safe-area layout, with y measured down from the top.
+    RectTransform MenuRegion(Transform parent, string name, float x,float y,float w,float h)
     {
-        var go = new GameObject(name, typeof(RectTransform));
-        go.transform.SetParent(parent, false);
-        var r = go.GetComponent<RectTransform>();
-        r.anchorMin = new Vector2(x0,y0); r.anchorMax = new Vector2(x1,y1);
+        var r = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
+        r.SetParent(parent,false);
+        r.anchorMin = new Vector2(x,1-y-h);
+        r.anchorMax = new Vector2(x+w,1-y);
         r.offsetMin = r.offsetMax = Vector2.zero;
         return r;
     }
 
-    TextMeshProUGUI MenuLabel(Transform parent, string name, string value, float size, Color color, float x0, float y0, float x1, float y1)
+    Image Art(Transform parent,string name,Sprite sprite,float x,float y,float w,float h)
     {
-        var r = MenuRegion(parent,name,x0,y0,x1,y1);
-        var t = r.gameObject.AddComponent<TextMeshProUGUI>();
-        t.text = value; t.fontSize = size; t.fontStyle = FontStyles.Bold;
-        t.color = color; t.alignment = TextAlignmentOptions.Center;
-        t.enableAutoSizing = true; t.fontSizeMin = 12; t.fontSizeMax = size;
+        var image = MenuRegion(parent,name,x,y,w,h).gameObject.AddComponent<Image>();
+        image.sprite = sprite;
+        image.raycastTarget = false;
+        if (sprite && sprite.border != Vector4.zero) image.type = Image.Type.Sliced;
+        else image.preserveAspect = true;
+        return image;
+    }
+
+    TextMeshProUGUI MenuLabel(Transform parent,string value,float size,float x,float y,float w,float h,bool left=false)
+    {
+        var t = MenuRegion(parent,"Label",x,y,w,h).gameObject.AddComponent<TextMeshProUGUI>();
+        t.font = menuFont;
+        t.text = value;
+        t.alignment = left ? TextAlignmentOptions.MidlineLeft : TextAlignmentOptions.Midline;
+        t.enableAutoSizing = true;
+        t.fontSizeMin = 12;
+        t.fontSizeMax = size;
+        t.textWrappingMode = TextWrappingModes.NoWrap;
         t.raycastTarget = false;
+        var shadow = t.gameObject.AddComponent<Shadow>();
+        shadow.effectColor = new Color(0,0,0,.85f);
+        shadow.effectDistance = new Vector2(1,-4);
         return t;
     }
 
-    Button MenuTile(Transform parent, string name, string label, string resource, Color color, UnityAction action, float x0,float y0,float x1,float y1)
+    static void Animate(Image image,Effect effect,float phase)
     {
-        var slot = MenuRegion(parent,name+"Slot",x0,y0,x1,y1);
-        string skin = name == "PlayButton" ? "GreenButton" : name == "EndlessButton" ? "RedButton" : name == "DailyButton" ? "PurpleButton" : "NavigationTile";
-        var texture = Resources.Load<Texture2D>("UI/Redesign/" + skin);
-        Button b;
-        if (texture != null)
+        var motion = image.gameObject.AddComponent<MenuTileMotion>();
+        motion.effect = effect;
+        motion.phase = phase;
+    }
+
+    Button MenuTile(Transform parent,string name,string label,Sprite frame,Sprite icon,UnityAction action,
+        float x,float y,float w,float h,bool stacked=false)
+    {
+        var face = Art(parent,name,frame,x,y,w,h);
+        face.raycastTarget = true;
+        var b = face.gameObject.AddComponent<Button>();
+        b.targetGraphic = face;
+        b.onClick.AddListener(action);
+        Animate(face,Effect.Button,0);
+        if (stacked)
         {
-            var surface = MenuRegion(slot,name,0,0,1,1);
-            var image = surface.gameObject.AddComponent<Image>();
-            float border = Mathf.Min(texture.width, texture.height) * .22f;
-            image.sprite = Sprite.Create(texture,new Rect(0,0,texture.width,texture.height),new Vector2(.5f,.5f),100,0,SpriteMeshType.FullRect,new Vector4(border,border,border,border));
-            image.type = Image.Type.Sliced;
-            b = surface.gameObject.AddComponent<Button>();
-            b.targetGraphic = image;
-            b.onClick.AddListener(action);
-            var iconTexture = Resources.Load<Texture2D>("UI/Redesign/" + name + "Icon");
-            if(iconTexture != null)
-            {
-                var icon = MenuRegion(surface,"Icon",.08f,.18f,.30f,.82f).gameObject.AddComponent<Image>();
-                icon.sprite = CreateSprite(iconTexture);
-                icon.preserveAspect = true;
-                icon.raycastTarget = false;
-            }
-            MenuLabel(surface,"Label",label.ToUpperInvariant(),38,Color.white,iconTexture != null ? .32f : .05f,.08f,.95f,.92f);
+            Art(face.transform,"Icon",icon,.18f,-.04f,.64f,.68f);
+            MenuLabel(face.transform,label,40,.08f,.59f,.84f,.28f);
         }
+        else if (label == "")
+            Art(face.transform,"Icon",icon,.17f,.15f,.66f,.7f);
         else
-            b = string.IsNullOrEmpty(resource) ? BuildStackedMenuButton(slot,name,label,color,action) : BuildImageMenuButton(slot,name,label,resource,color,action);
-        var r = b.GetComponent<RectTransform>();
-        r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one;
-        r.offsetMin = r.offsetMax = Vector2.zero;
-        r.localScale = Vector3.one;
-        string menuKitSkin = name == "PlayButton" ? "GreenButtonBase" :
-            name == "EndlessButton" ? "RedButtonBase" :
-            name == "DailyButton" ? "PurpleButtonBase" : "NavigationTileBase";
-        GemMenuSkin.Apply(b,menuKitSkin,name+"Icon",label);
-        b.gameObject.AddComponent<MenuTileMotion>();
+        {
+            bool play = name == "PlayButton";
+            Art(face.transform,"Icon",icon,play ? .21f : .09f,.18f,play ? .18f : .25f,.61f);
+            MenuLabel(face.transform,label,play ? 104 : 58,play ? .39f : .34f,.13f,play ? .4f : .56f,.68f);
+            var shine = Art(face.transform,"Reflection",softLight,.37f,.045f,.26f,.16f);
+            shine.preserveAspect = false;
+            shine.rectTransform.localRotation = Quaternion.Euler(0,0,-4);
+            Animate(shine,Effect.Shine,x*5);
+        }
         return b;
     }
 
     void BuildRedesignedMenuControls(Transform parent)
     {
-        Color gold = new Color(1f,.83f,.38f);
-        var card = MenuRegion(parent,"CampaignProgress",.07f,.45f,.93f,.60f);
-        var bg = card.gameObject.AddComponent<Image>();
-        bg.color = new Color(.12f,.07f,.28f,.97f);
-        bg.raycastTarget = false;
-        var outline = card.gameObject.AddComponent<Outline>();
-        outline.effectColor = gold; outline.effectDistance = new Vector2(2,-2);
-        int stars=0, completed=0;
-        foreach(var level in LevelManager.AllLevels)
+        var panel = parent.parent;
+        var skin = panel.gameObject.AddComponent<GemMenuSkin>();
+        softLight = skin.CreateLight();
+        menuFont = Resources.Load<TMP_FontAsset>("Fonts/Fredoka One SDF");
+        var cave = MenuRegion(panel,"Crystal Cave",0,0,1,1).gameObject.AddComponent<RawImage>();
+        cave.texture = Resources.Load<Texture2D>("UI/MenuKit/Cave");
+        cave.raycastTarget = false;
+        cave.transform.SetAsFirstSibling();
+        for (int tier=0;tier<2;tier++)
         {
-            int mastery = LevelManager.GetMastery(level.id);
-            stars += mastery;
-            if(mastery>0) completed++;
+            var falls = MenuRegion(cave.transform,"Falls",tier==0 ? .863f : .828f,tier==0 ? .15f : .23f,.045f,.066f);
+            for(int i=0;i<8;i++)
+            {
+                var streak = Art(falls,"Water",softLight,i/8f,-.1f,.14f,.45f);
+                streak.preserveAspect = false;
+                streak.color = new Color(.55f,.96f,1);
+                Animate(streak,Effect.Stream,i*.372f+tier);
+            }
         }
-        MenuLabel(card,"Heading","CAMPAIGN",30,gold,.04f,.70f,.96f,.98f);
-        MenuLabel(card,"World",LevelManager.CurrentConfig.displayName,38,Color.white,.04f,.38f,.96f,.72f);
-        MenuLabel(card,"Mastery",completed+" / "+LevelManager.AllLevels.Length+" worlds   •   "+stars+" / "+(LevelManager.AllLevels.Length*3)+" stars",24,gold,.03f,.02f,.97f,.30f);
-        var track = MenuRegion(card,"ProgressTrack",.08f,.31f,.92f,.37f);
-        track.gameObject.AddComponent<Image>().color = new Color(.03f,.02f,.10f);
-        var fill = MenuRegion(track,"Fill",0,0,Mathf.Clamp01((float)completed/LevelManager.AllLevels.Length),1);
-        fill.gameObject.AddComponent<Image>().color = new Color(.15f,.8f,1f);
-        MenuTile(parent,"PlayButton","Play","UI/PlayButton",Color.green,OnPlayClicked,.13f,.32f,.87f,.44f);
-        MenuTile(parent,"EndlessButton","Endless","UI/EndlessButton",Color.red,OnEndlessClicked,.05f,.20f,.49f,.31f);
-        MenuTile(parent,"DailyButton","Daily Challenge",null,new Color(.45f,.18f,.75f),OnDailyChallengeClicked,.51f,.20f,.95f,.31f);
-        MenuTile(parent,"LevelsButton","Levels","UI/LevelsButton",Color.blue,OnLevelsClicked,.03f,.025f,.32f,.115f);
-        MenuTile(parent,"ShopButton","Shop","UI/ShopButton",Color.magenta,OnShopClicked,.35f,.025f,.65f,.115f);
-        MenuTile(parent,"SettingsButton","Settings","UI/SettingsButton",Color.gray,OnSettingsButtonClicked,.77f,.925f,.98f,.99f);
+        Animate(Art(parent,"Aura",softLight,.09f,-.015f,.82f,.39f),Effect.Glow,0);
+        Art(parent,"Logo",skin.Slice(false,18,0,220,173),.145f,.014f,.71f,.307f);
+        float[] gemRows = { .273f,.309f,.309f,.273f };
+        for(int i=0;i<4;i++)
+        {
+            var gem = Art(parent,"Floating Gem",skin.Slice(false,4+i*62,180,62,51),.18f+i*.17f,gemRows[i],.127f,.063f);
+            Animate(gem,Effect.Gem,i*1.37f);
+        }
+        var star = skin.Slice(false,192,313,56,55);
+        for(int i=0;i<24;i++)
+        {
+            float size = .024f + i%4*.012f;
+            Animate(Art(parent,"Spark",softLight,.04f+(i*.381966f)%.9f,.09f+(i*.127f)%.75f,size,size),
+                Effect.Spark,i*.71f);
+        }
+        var dark = skin.Slice(true,0,320,256,60,31);
+        var nav = skin.Slice(true,0,260,256,57,30);
+        var wallet = Art(parent,"Balance",dark,.015f,.012f,.35f,.055f).transform;
+        wallet.GetComponent<Image>().pixelsPerUnitMultiplier = 3;
+        Art(wallet,"Gem",skin.Slice(false,128,180,62,51),0,0,.26f,1);
+        menuBalance = MenuLabel(wallet,"",36,.24f,.12f,.68f,.72f);
+        MenuTile(parent,"SettingsButton","",dark,skin.Slice(false,192,242,58,57),OnSettingsButtonClicked,.875f,.01f,.11f,.074f).GetComponent<Image>().pixelsPerUnitMultiplier = 3;
+
+        var gold = new Color(1,.86f,.31f);
+        var card = Art(parent,"Campaign",skin.Slice(true,0,5,256,74,39),.044f,.37f,.912f,.17f).transform;
+        var preview = Art(card,"Frame",CreateUiRoundedSprite(),.08f,.18f,.19f,.64f);
+        preview.color = new Color(.78f,.48f,1);
+        var crop = Art(preview.transform,"Crop",CreateUiRoundedSprite(),.017f,.017f,.966f,.966f);
+        crop.gameObject.AddComponent<Mask>().showMaskGraphic = false;
+        menuPreview = MenuRegion(crop.transform,"World",0,0,1,1).gameObject.AddComponent<RawImage>();
+        menuPreview.raycastTarget = false;
+        menuPreview.uvRect = new Rect(0,.23f,1,.54f);
+        MenuLabel(card,"CAMPAIGN",34,.30f,.16f,.41f,.15f,true).color = gold;
+        menuWorld = MenuLabel(card,"",48,.30f,.29f,.43f,.21f,true);
+        Art(card,"Mastery",star,.74f,.24f,.07f,.23f);
+        menuStars = MenuLabel(card,"",34,.81f,.24f,.126f,.23f);
+        menuStars.color = gold;
+        var bar = MenuRegion(card,"Progress",.30f,.53f,.63f,.119f);
+        Art(bar,"Track",CreateUiRoundedSprite(),0,0,1,1).color = new Color(.54f,.31f,.94f);
+        Art(bar,"Inset",CreateUiRoundedSprite(),.004f,.07f,.992f,.86f).color = new Color(.05f,.02f,.14f);
+        worldSegments = new Image[LevelManager.AllLevels.Length];
+        float width = .98f/worldSegments.Length;
+        for(int i=0;i<worldSegments.Length;i++)
+        {
+            var segment = Art(bar,"World",CreateUiRoundedSprite(),.01f+i*width,.16f,width-.004f,.68f);
+            Art(segment.transform,"Highlight",softLight,.05f,.02f,.9f,.4f).preserveAspect = false;
+            worldSegments[i] = segment;
+        }
+        menuCompleted = MenuLabel(card,"",29,.30f,.65f,.62f,.16f,true);
+        MenuTile(parent,"PlayButton","PLAY",skin.Slice(true,0,80,256,61,32),skin.Slice(false,12,244,48,55),
+            OnPlayClicked,.14f,.54f,.72f,.126f);
+        MenuTile(parent,"EndlessButton","ENDLESS",skin.Slice(true,0,142,256,57,30),skin.Slice(false,68,246,60,49),
+            OnEndlessClicked,.03f,.677f,.46f,.119f);
+        MenuTile(parent,"DailyButton","DAILY\nCHALLENGE",skin.Slice(true,0,200,256,58,31),skin.Slice(false,132,242,56,57),
+            OnDailyChallengeClicked,.51f,.677f,.46f,.119f);
+        float step = IAPManager.RemoveAdsPurchaseEnabled ? .24f : .32f;
+        Button Dock(int index,string name,string label,Sprite icon,UnityAction action) =>
+            MenuTile(parent,name,label,nav,icon,action,.02f+step*(index+.05f),.849f,step*.9f,.117f,true);
+        Dock(0,"LevelsButton","Levels",skin.Slice(false,5,313,62,54),OnLevelsClicked);
+        Dock(1,"ShopButton","Shop",skin.Slice(false,68,310,60,60),OnShopClicked);
+        Dock(2,"UpgradesButton","Upgrades",star,() => OpenUpgradePanel(true));
         if(IAPManager.RemoveAdsPurchaseEnabled)
+            removeAdsMenuButton = Dock(3,"RemoveAdsButton","Remove Ads",skin.Slice(false,130,313,59,56),OnRemoveAdsClicked);
+    }
+
+    void RefreshMenuProgress()
+    {
+        if (!menuBalance) return;
+        var levels = LevelManager.AllLevels;
+        var world = LevelManager.CurrentConfig;
+        int stars=0, completed=0;
+        for(int i=0;i<levels.Length;i++)
         {
-            removeAdsMenuButton=MenuTile(parent,"RemoveAdsButton","Remove Ads","UI/RemoveAdsButton",gold,OnRemoveAdsClicked,.68f,.025f,.97f,.115f);
-            RefreshRemoveAdsButton();
+            int count = LevelManager.GetMastery(levels[i].id);
+            stars += count;
+            if(count>0) completed++;
+            worldSegments[i].transform.GetChild(0).gameObject.SetActive(count>0);
+            worldSegments[i].color = count>0 ? Color.cyan : new Color(.09f,.04f,.18f);
+            if(levels[i].id == world.id) menuWorld.text = $"Level {i+1} - {world.displayName}";
         }
+        menuStars.text = $"{stars} / {levels.Length*3}";
+        menuCompleted.text = $"{completed} of {levels.Length} Worlds Completed";
+        menuBalance.text = WearableManager.Balance.ToString("N0");
+        menuPreview.texture = Resources.Load<Texture2D>(world.backgroundResource ?? "Backgrounds/SpaceBackground");
     }
 }

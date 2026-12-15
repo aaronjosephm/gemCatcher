@@ -75,8 +75,10 @@ public static class ComboProgressionChecks
             }
             finally { UnityEngine.Object.DestroyImmediate(speedConfig); }
             Require(LevelManager.JungleUnlockScore == 25000 && LevelManager.SpaceUnlockScore == 75000
-                && LevelManager.LavaUnlockScore == 150000 && LevelManager.UnderwaterUnlockScore == 350000 && LevelManager.MoltenDepthsUnlockScore == 700000 && LevelManager.FinalLevelGoal == 1500000,
-                "Level goals must be 25k/75k/150k/350k/700k/1500k.");
+                && LevelManager.LavaUnlockScore == 150000 && LevelManager.UnderwaterUnlockScore == 350000 && LevelManager.MoltenDepthsUnlockScore == 700000 && LevelManager.SnowUnlockScore == 1500000
+                && LevelManager.DesertUnlockScore == 3000000 && LevelManager.DiamondCaveUnlockScore == 6000000
+                && LevelManager.BlackHoleUnlockScore == 12000000 && LevelManager.FinalLevelGoal == 12000000,
+                "Campaign goal thresholds changed.");
             GameState.Mode = GameState.GameMode.Normal;
             ComboManager.ClearSilently();
             tiers.Clear();

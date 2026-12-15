@@ -169,8 +169,6 @@ public partial class UIManager : MonoBehaviour
   private const bool ShowMainMenuHighScore = false;
   private TextMeshProUGUI bestScoreMenuTmp;
   private GameObject bestScoreMenuGo;
-  private TextMeshProUGUI totalPointsMenuTmp;
-  private GameObject totalPointsMenuGo;
   private Button removeAdsMenuButton;
   private const float SettingsContentWidth = 940f;
   private const float SettingsRowHeight = 116f;
@@ -1717,42 +1715,6 @@ public partial class UIManager : MonoBehaviour
 
     GameObject panel = BuildFullScreenPanel("MainMenuPanel (auto)", new Color(0.05f, 0.07f, 0.10f, 0.95f), out Transform contentParent);
 
-    // ---- Logo --------------------------------------------------------------
-    // Wrapper so the pulse animation scales/rotates the inner title without
-    // moving the layout-anchored RectTransform. Layered structure:
-    //   TitleAnchor (full-width strip, fixed top-anchor)
-    //     └─ TitleLogo (pulses; pivot center)
-    //          ├─ TitleShadow (back-rendered black silhouette, soft blur)
-    //          └─ TitleFace   (gradient + outline + glow)
-    // The shadow is a separate TMP object instead of using TMP's underlay so
-    // we don't depend on the project's font asset having underlay configured.
-    GameObject anchor = new GameObject("TitleAnchor", typeof(RectTransform));
-    anchor.transform.SetParent(contentParent, false);
-    RectTransform anchorRect = anchor.GetComponent<RectTransform>();
-    // Title fills the top 55% of the screen. The image is portrait (1024×1536)
-    // and AspectRatioFitter keeps exact proportions within this zone.
-    anchorRect.anchorMin = new Vector2(0f, 0.61f);
-    anchorRect.anchorMax = new Vector2(1f, 1f);
-    anchorRect.pivot = new Vector2(0.5f, 1f);
-    anchorRect.sizeDelta = Vector2.zero;
-    anchorRect.offsetMin = new Vector2(0f, anchorRect.offsetMin.y);
-    anchorRect.offsetMax = new Vector2(0f, -20f);
-
-    // TitleLogo stretches to fill the anchor; the Image component's
-    // preserveAspect keeps the original 2:3 ratio without distortion.
-    GameObject logo = new GameObject("TitleLogo", typeof(RectTransform));
-    logo.transform.SetParent(anchor.transform, false);
-    RectTransform logoRect = logo.GetComponent<RectTransform>();
-    logoRect.anchorMin = Vector2.zero;
-    logoRect.anchorMax = Vector2.one;
-    logoRect.offsetMin = Vector2.zero;
-    logoRect.offsetMax = Vector2.zero;
-    logoRect.pivot = new Vector2(0.5f, 0.5f);
-
-    BuildLogoTitle(logo.transform);
-
-    // Title is static — no pulse animation.
-
     BuildRedesignedMenuControls(contentParent);
 
     // High Score — per-level, below buttons.
@@ -1778,95 +1740,8 @@ public partial class UIManager : MonoBehaviour
       bestGo.SetActive(ShowMainMenuHighScore && highScore > 0);
     }
 
-    // Total Points — lifetime currency across all levels.
-    {
-      GameObject totalGo = new GameObject("TotalPoints", typeof(RectTransform));
-      totalGo.transform.SetParent(contentParent, false);
-      RectTransform totalRect = totalGo.GetComponent<RectTransform>();
-      totalRect.anchorMin = new Vector2(0.5f, 0.965f);
-      totalRect.anchorMax = new Vector2(0.5f, 0.05f);
-      totalRect.pivot = new Vector2(0.5f, 0.5f);
-      totalRect.anchoredPosition = Vector2.zero;
-      totalRect.sizeDelta = new Vector2(600f, 50f);
-      TextMeshProUGUI totalTmp = totalGo.AddComponent<TextMeshProUGUI>();
-      totalTmp.text = "Total Points  " + totalPoints.ToString("N0");
-      totalTmp.fontStyle = FontStyles.Bold;
-      totalTmp.alignment = TextAlignmentOptions.Center;
-      totalTmp.color = new Color(0.7f, 0.85f, 1f);
-      totalTmp.characterSpacing = 4f;
-      totalTmp.fontSize = 36f;
-      totalTmp.enableWordWrapping = false;
-      totalPointsMenuTmp = totalTmp;
-      totalPointsMenuGo = totalGo;
-      totalGo.SetActive(totalPoints > 0);
-    }
-
     mainMenuPanel = panel;
     mainMenuPanel.SetActive(false);
-  }
-
-  // Builds the styled main-menu logo. Layered TMP setup that produces a "real
-  // game logo" look without depending on a custom font / underlay-enabled
-  // material:
-  //   1. A back-rendered TitleShadow TMP draws a slightly larger, soft,
-  //      semi-transparent black silhouette behind the face — a fake drop
-  //      shadow that works on every default TMP font asset.
-  //   2. A TitleFace TMP renders the actual letters with a top-to-bottom
-  //      gold→amber→deep-orange vertex gradient and a dark outline / face
-  //      dilate where the font asset supports it.
-  //   3. The shared parent rect stretches to fill its TitleAnchor strip and
-  //      uses TMP auto-sizing so the logo scales gracefully on portrait
-  //      phones the same way the old single-line title did.
-  // Returns null — the image-based logo doesn't need a TMP reference.
-  TextMeshProUGUI BuildLogoTitle(Transform parent)
-  {
-    Texture2D titleTex = Resources.Load<Texture2D>("UI/GemCatchTitle");
-    if (titleTex == null)
-    {
-      // Fallback: simple text if image not found.
-      GameObject fallback = new GameObject("TitleFallback", typeof(RectTransform));
-      fallback.transform.SetParent(parent, false);
-      RectTransform fbRect = fallback.GetComponent<RectTransform>();
-      fbRect.anchorMin = Vector2.zero;
-      fbRect.anchorMax = Vector2.one;
-      fbRect.offsetMin = Vector2.zero;
-      fbRect.offsetMax = Vector2.zero;
-      TextMeshProUGUI tmp = fallback.AddComponent<TextMeshProUGUI>();
-      tmp.text = "GEM CATCH";
-      tmp.fontSize = 120f;
-      tmp.fontStyle = FontStyles.Bold;
-      tmp.alignment = TextAlignmentOptions.Center;
-      tmp.color = new Color(1f, 0.85f, 0.3f);
-      tmp.enableAutoSizing = true;
-      tmp.fontSizeMin = 64f;
-      tmp.fontSizeMax = 168f;
-      tmp.raycastTarget = false;
-      return tmp;
-    }
-
-    // Image-based title logo. Uses AspectRatioFitter to guarantee the
-    // native 1024×1536 ratio is preserved — more reliable than
-    // Image.preserveAspect which can misbehave with stretched parents.
-    GameObject imgGo = new GameObject("TitleImage", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-    imgGo.transform.SetParent(parent, false);
-    RectTransform rt = imgGo.GetComponent<RectTransform>();
-    rt.anchorMin = Vector2.zero;
-    rt.anchorMax = Vector2.one;
-    rt.offsetMin = Vector2.zero;
-    rt.offsetMax = Vector2.zero;
-    rt.pivot = new Vector2(0.5f, 0.5f);
-    rt.localScale = new Vector3(1.6f, 1.4f, 1f);
-
-    Image img = imgGo.GetComponent<Image>();
-    img.sprite = CreateSprite(titleTex);
-    img.type = Image.Type.Simple;
-    img.preserveAspect = true;
-    img.raycastTarget = false;
-
-    // Sparkle effect around the title.
-    imgGo.AddComponent<TitleSparkle>();
-
-    return null;
   }
 
   // Builds the help sub-panel: Catchy slideshow with chat bubbles + Menu button.
@@ -2325,11 +2200,7 @@ public partial class UIManager : MonoBehaviour
       bestScoreMenuTmp.text = "High Score  " + highScore;
       bestScoreMenuGo.SetActive(ShowMainMenuHighScore && highScore > 0);
     }
-    if (totalPointsMenuTmp != null)
-    {
-      totalPointsMenuTmp.text = "Total Points  " + totalPoints.ToString("N0");
-      totalPointsMenuGo.SetActive(totalPoints > 0);
-    }
+    RefreshMenuProgress();
     RefreshRemoveAdsButton();
     FadePanel(mainMenuPanel, true, 0.25f);
 
@@ -2713,7 +2584,12 @@ public partial class UIManager : MonoBehaviour
       foreach (var col in shopPreviewCatchy.GetComponentsInChildren<Collider>())
         Destroy(col);
       var rb = shopPreviewCatchy.GetComponent<Rigidbody>();
-      if (rb != null) Destroy(rb);
+      if (rb != null)
+      {
+        // Face quads attach before deferred destruction at the end of this frame.
+        rb.isKinematic = true;
+        Destroy(rb);
+      }
 
       CatcherManager.Instance.ApplyGlassAppearance(shopPreviewCatchy);
       SkinManager.ApplyEquippedSkin(shopPreviewCatchy);
