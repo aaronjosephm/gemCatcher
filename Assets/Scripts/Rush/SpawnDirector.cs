@@ -88,7 +88,7 @@ public class SpawnDirector : MonoBehaviour
     {
         pooler = FindObjectOfType<ObjectPooler>();
 
-        if (GameState.Mode != GameState.GameMode.Rush)
+        if (!GameState.UsesRushGameplay)
         {
             enabled = false;
             return;
@@ -109,7 +109,7 @@ public class SpawnDirector : MonoBehaviour
         }
 
         config.EvaluateTier(0f, currentTier);
-        currentTier.fallSpeed = config.GetLevelFallSpeed(0, LevelManager.GetFinishLineScore(), LevelManager.SelectedLevel);
+        currentTier.fallSpeed = GameState.Mode == GameState.GameMode.Endless ? 2.4f : config.GetLevelFallSpeed(0, LevelManager.GetFinishLineScore(), LevelManager.SelectedLevel);
         CurrentFallSpeed = currentTier.fallSpeed;
 
         BuildRockPool();
@@ -241,8 +241,11 @@ public class SpawnDirector : MonoBehaviour
         config.EvaluateTier(difficultyElapsed, currentTier);
         ApplyFirstRunWarmup(elapsed, currentTier);
         // Pattern variety still follows its existing curve; speed only follows points.
-        currentTier.fallSpeed = config.GetLevelFallSpeed(GemCatcher.Score,
-            LevelManager.GetFinishLineScore(), LevelManager.SelectedLevel);
+        if (GameState.Mode == GameState.GameMode.Endless)
+            currentTier.fallSpeed = Mathf.Min(9f, 2.4f + difficultyElapsed / 45f * 0.5f);
+        else
+            currentTier.fallSpeed = config.GetLevelFallSpeed(GemCatcher.Score,
+                LevelManager.GetFinishLineScore(), LevelManager.SelectedLevel);
         ApplyScoreSpeed(currentTier.fallSpeed);
         RushConfig.DifficultyTier tier = currentTier;
 
