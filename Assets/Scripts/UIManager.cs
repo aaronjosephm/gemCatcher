@@ -2578,6 +2578,20 @@ public partial class UIManager : MonoBehaviour
                  : config.id == LevelManager.LevelId.Space ? "Expert"
                  : "Brutal";
 
+    // Show persistent mastery below the difficulty label without changing card height.
+    diffRect.anchoredPosition = new Vector2(0f, 24f);
+    diffRect.anchorMin = new Vector2(0.7f, 0.5f);
+    diffRect.anchorMax = new Vector2(1f, 0.5f);
+    diffRect.sizeDelta = new Vector2(0f, 40f);
+    GameObject masteryGo = new GameObject("MasteryStars", typeof(RectTransform));
+    masteryGo.transform.SetParent(cardGo.transform, false);
+    RectTransform masteryRect = masteryGo.GetComponent<RectTransform>();
+    masteryRect.anchorMin = masteryRect.anchorMax = new Vector2(0.85f, 0.5f);
+    masteryRect.sizeDelta = new Vector2(180f, 48f);
+    masteryRect.anchoredPosition = new Vector2(0f, -25f);
+    masteryRect.localScale = Vector3.one * 0.85f;
+    BuildMasteryStars(masteryRect, unlocked ? LevelManager.GetMastery(config.id) : 0, 0f);
+
     // Button interaction
     if (unlocked && !selected)
     {
