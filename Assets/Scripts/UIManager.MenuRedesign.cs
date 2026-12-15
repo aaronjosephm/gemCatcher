@@ -58,10 +58,10 @@ public partial class UIManager
         r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one;
         r.offsetMin = r.offsetMax = Vector2.zero;
         r.localScale = Vector3.one;
-        string skin = name == "PlayButton" ? "GreenButtonBase" :
+        string menuKitSkin = name == "PlayButton" ? "GreenButtonBase" :
             name == "EndlessButton" ? "RedButtonBase" :
             name == "DailyButton" ? "PurpleButtonBase" : "NavigationTileBase";
-        GemMenuSkin.Apply(b,skin,name+"Icon",label);
+        GemMenuSkin.Apply(b,menuKitSkin,name+"Icon",label);
         b.gameObject.AddComponent<MenuTileMotion>();
         return b;
     }
