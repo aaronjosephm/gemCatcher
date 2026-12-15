@@ -3014,6 +3014,7 @@ public partial class UIManager : MonoBehaviour
 
     BuildShopTab(tabRow.transform, "Wearables", "wearables");
     BuildShopTab(tabRow.transform, "Skins", "skins");
+    BuildUpgradeTab(tabRow.transform);
 
     // ════════════════════════════════════════════════════════════════════
     //  ITEM GRID — 2-column grid in a ScrollRect
@@ -3416,6 +3417,7 @@ public partial class UIManager : MonoBehaviour
         Destroy(shopTabContainer.GetChild(i).gameObject);
       BuildShopTab(shopTabContainer, "Wearables", "wearables");
       BuildShopTab(shopTabContainer, "Skins", "skins");
+      BuildUpgradeTab(shopTabContainer);
     }
 
     RefreshShopGrid();
