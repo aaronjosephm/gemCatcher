@@ -456,6 +456,7 @@ public partial class UIManager : MonoBehaviour
     TickMenuFades();
     TickDailyCooldown();
     TickMissions();
+    TickLoginRewards();
     RefreshPowerUpHud();
     TickComboDisplay();
     TickLevelProgress();
@@ -2161,6 +2162,8 @@ public partial class UIManager : MonoBehaviour
       bestScoreMenuGo.SetActive(ShowMainMenuHighScore && highScore > 0);
     }
     FadePanel(missionPanel,false);
+    FadePanel(loginPanel,false);
+    RefreshLoginRewards();
     EnsureMissionDay();
     RefreshMissionBoard();
     RefreshMenuProgress();

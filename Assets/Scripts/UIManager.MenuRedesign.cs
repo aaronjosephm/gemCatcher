@@ -172,6 +172,7 @@ public partial class UIManager
         Dock(1,"ShopButton","Shop",chest,OnShopClicked);
         Dock(2,"UpgradesButton","Upgrades",star,() => OpenUpgradePanel(true));
         BuildMissionDock(Dock(3,"MissionsButton","Missions",skin.Slice(false,132,242,56,57),OpenMissions),chest,infinity);
+        BuildLoginShortcut(parent);
         if(IAPManager.RemoveAdsPurchaseEnabled)
             removeAdsMenuButton = Dock(4,"RemoveAdsButton","Remove Ads",skin.Slice(false,130,313,59,56),OnRemoveAdsClicked);
     }
