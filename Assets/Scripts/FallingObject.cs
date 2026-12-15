@@ -755,7 +755,8 @@ public class FallingObject : MonoBehaviour
                 return;
             }
 
-            // In Rush Mode, missing a gem is harmless — no life lost.
+            // A missed scoring gem ends precision without changing Rush lives or combo.
+            if (!isRushHeart && !isPoisonGem) ComboManager.ResetPerfect();
             if (GameState.UsesRushGameplay)
             {
                 gameObject.SetActive(false);

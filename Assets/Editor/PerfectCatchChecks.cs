@@ -15,6 +15,22 @@ public static class PerfectCatchChecks
                     throw new System.Exception("Perfect catch boundary failed");
             }
         }
-        Debug.Log("Perfect catch boundary checks passed");
+        if (UnityEditor.EditorApplication.isPlaying)
+            throw new System.InvalidOperationException("Run these checks outside Play Mode.");
+        ComboManager.ClearSilently();
+        try
+        {
+            foreach (int bonus in new[] { 10, 15, 20, 25, 30, 30 })
+                if (ComboManager.RegisterPrecision(true, 20) != bonus)
+                    throw new System.Exception("Unexpected perfect streak award");
+            ComboManager.CompleteChargeCycle();
+            if (ComboManager.PerfectCount != 6 || ComboManager.RegisterPrecision(false, 20) != 0
+                || ComboManager.PerfectCount != 0 || ComboManager.RegisterPrecision(true, 60) != 30)
+                throw new System.Exception("Precision reset or multiplier failed");
+            ComboManager.Break();
+            if (ComboManager.PerfectCount != 0) throw new System.Exception("Hit did not break precision");
+        }
+        finally { ComboManager.ClearSilently(); }
+        Debug.Log("Perfect catch boundary and streak checks passed");
     }
 }

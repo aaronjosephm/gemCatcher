@@ -106,6 +106,28 @@ public static class ComboManager
 
   private static int currentCombo = 0;
 
+  // Precision is independent of the lightning charge and its 30-catch cap.
+  public const int MaxPerfectTier = 5;
+  public static int PerfectCount { get; private set; }
+  public static int PerfectTier => Mathf.Min(PerfectCount, MaxPerfectTier);
+
+  public static Color PerfectColor => PerfectTier switch
+  {
+    2 => new Color(.35f, 1f, 1f),
+    3 => new Color(.68f, .55f, 1f),
+    4 => new Color(1f, .42f, .78f),
+    MaxPerfectTier => new Color(1f, .63f, .15f),
+    _ => new Color(1f, .86f, .21f)
+  };
+
+  public static void ResetPerfect() => PerfectCount = 0;
+
+  public static int RegisterPrecision(bool centered, int points)
+  {
+    PerfectCount = centered ? PerfectCount + 1 : 0;
+    return PerfectCount == 0 ? 0 : (int)((long)points * (PerfectTier + 1) / 4);
+  }
+
   // ---- Events ------------------------------------------------------------
 
   /// <summary>
@@ -182,6 +204,7 @@ public static class ComboManager
   /// </summary>
   public static void Break()
   {
+    ResetPerfect();
     if (currentCombo == 0) return;
     int lost = currentCombo;
     float lostMult = CurrentMultiplier;
@@ -202,6 +225,7 @@ public static class ComboManager
   /// <summary>Reset at round start without presentation events.</summary>
   public static void ClearSilently()
   {
+    ResetPerfect();
     currentCombo = 0;
   }
 
@@ -212,7 +236,7 @@ public static class ComboManager
   [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
   private static void ResetStaticState()
   {
-    currentCombo = 0;
+    ClearSilently();
     OnComboChanged = null;
     OnComboTierUp = null;
     OnComboBroken = null;

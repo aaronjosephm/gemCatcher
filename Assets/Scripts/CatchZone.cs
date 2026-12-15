@@ -114,7 +114,7 @@ public class CatchZone : MonoBehaviour
         if (!GameState.IsPlaying || Time.timeScale <= 0f
             || RoundManager.Instance == null || RoundManager.Instance.IsGameOver
             || RoundManager.Instance.HasCompletedLevel || !CanLightningCatch(fo)) return false;
-        ProcessCatch(fo, false);
+        ProcessCatch(fo, null);
         return !fo.gameObject.activeSelf;
     }
 
@@ -122,7 +122,7 @@ public class CatchZone : MonoBehaviour
     public static bool IsCentered(float horizontalOffset, float width)
         => width > 0f && Mathf.Abs(horizontalOffset) <= width * .15f;
 
-    private void ProcessCatch(FallingObject fo, bool centered)
+    private void ProcessCatch(FallingObject fo, bool? centered)
     {
         if (!fo.gameObject.activeInHierarchy) return;
 
@@ -289,7 +289,7 @@ public class CatchZone : MonoBehaviour
 
     // ---- Variant catch routing ---------------------------------------------
 
-    private void HandleVariantCatch(SpecialGemType variant, Vector3 catchPosition, FallingObject fo, bool centered)
+    private void HandleVariantCatch(SpecialGemType variant, Vector3 catchPosition, FallingObject fo, bool? centered)
     {
         RoundManager rm = RoundManager.Instance;
 
@@ -332,8 +332,10 @@ public class CatchZone : MonoBehaviour
         // 2× SCORE power-up stacks multiplicatively with combo.
         int awarded = Mathf.RoundToInt(basePoints * comboMultiplier * PowerUpManager.DoubleScoreMultiplier);
         int before = rm.Score;
-        bool perfect = centered && !GameState.IsTutorial && !fo.isPoisonGem && variant != SpecialGemType.Bomb;
-        rm.AddScore(awarded + (perfect ? awarded / 2 : 0));
+        // Lightning has no physical contact, so it neither builds nor breaks precision.
+        int requestedBonus = centered.HasValue && !GameState.IsTutorial && !fo.isPoisonGem && variant != SpecialGemType.Bomb
+            ? ComboManager.RegisterPrecision(centered.Value, awarded) : 0;
+        rm.AddScore(awarded + requestedBonus);
         // Campaign goals can clip part or all of the bonus.
         int earned = rm.Score - before;
         int bonus = Mathf.Max(0, earned - awarded);
@@ -352,7 +354,7 @@ public class CatchZone : MonoBehaviour
         PlayCatchEffect(fo);
         if (bonus > 0)
         {
-            CatchBurst.Spawn(catchPosition, new Color(1f, .76f, .12f));
+            CatchBurst.Spawn(catchPosition, ComboManager.PerfectColor);
             HapticManager.Instance?.PerfectImpact();
         }
         else if (ComboManager.IsGemRush)

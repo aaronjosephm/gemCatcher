@@ -53,6 +53,7 @@ public class HapticManager : MonoBehaviour
     }
 
 #if UNITY_ANDROID && !UNITY_EDITOR
+    static readonly long[] PerfectFinish = { 0, 12, 34, 24 };
     private AndroidJavaObject vibratorService;
     private bool hasAmplitudeControl;
     private int sdkInt;
@@ -150,7 +151,7 @@ public class HapticManager : MonoBehaviour
 
 #if UNITY_IOS && !UNITY_EDITOR
     [System.Runtime.InteropServices.DllImport("__Internal")]
-    static extern void GemCatchPerfectImpact();
+    static extern void GemCatchPerfectImpact(int tier);
 #endif
 
     // -- Public trigger -------------------------------------------------------
@@ -166,7 +167,7 @@ public class HapticManager : MonoBehaviour
 #if UNITY_ANDROID && !UNITY_EDITOR
         TriggerAndroid(intensity);
 #elif UNITY_IOS && !UNITY_EDITOR
-        if (intensity == Intensity.Perfect) GemCatchPerfectImpact();
+        if (intensity == Intensity.Perfect) GemCatchPerfectImpact(ComboManager.PerfectTier);
         else Handheld.Vibrate();
 #endif
     }
@@ -197,8 +198,11 @@ public class HapticManager : MonoBehaviour
                 amplitude = 255;
                 break;
             case Intensity.Perfect:
-                duration = 18;
-                amplitude = 214;
+                int tier = ComboManager.PerfectTier;
+                duration = 10 + 4 * tier;
+                amplitude = 130 + 25 * tier;
+                if (tier == ComboManager.MaxPerfectTier)
+                    pattern = PerfectFinish;
                 break;
             case Intensity.Success:
                 // Two short pulses with a brief gap — distinctly "good news"
